@@ -5,129 +5,158 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>황금 금고 번호 추천기</title>
 <meta name="description" content="메이플스토리 골드리치의 비밀금고 황금 금고 번호 추천기 (팬메이드)">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root {
-    --bg: #120d07; --card: rgba(38,28,15,.82); --line: #4a381c; --text: #f6ecd8; --dim: #b9a888;
-    --gold: #ffd24a; --gold2: #e0a013; --red: #d0564b;
+    --bg: #1C1A17; --surface: #24221F; --border: #39352F;
+    --text: #EAE5DC; --dim: #A49C90; --faint: #6E675C; --gold: #C9A45C;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; color: var(--text); line-height: 1.55; min-height: 100vh;
-    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-    background:
-      radial-gradient(900px 420px at 50% -120px, rgba(255,196,60,.22), transparent 70%),
-      radial-gradient(600px 300px at 100% 100%, rgba(200,120,20,.12), transparent 70%),
-      repeating-linear-gradient(45deg, rgba(255,210,90,.025) 0 2px, transparent 2px 14px),
-      var(--bg);
-    background-attachment: fixed; }
-  main { max-width: 760px; margin: 0 auto; padding: 26px 16px 60px; }
-  header { text-align: center; margin-bottom: 20px; }
-  .coin { width: 68px; height: 68px; margin: 0 auto 8px; border-radius: 50%;
-    background: radial-gradient(circle at 32% 28%, #fff3b0, #ffd24a 38%, #c98a0a 78%);
-    box-shadow: 0 0 0 4px #8a5d05 inset, 0 0 34px rgba(255,200,60,.45), 0 6px 14px rgba(0,0,0,.5);
-    display: grid; place-items: center; font-size: 1.9rem; font-weight: 900; color: #7a5200;
-    text-shadow: 0 1px 0 #ffe9a0; animation: bob 3.2s ease-in-out infinite; }
-  @keyframes bob { 50% { transform: translateY(-5px) rotate(6deg); } }
-  h1 { font-size: 1.9rem; margin: 0; letter-spacing: -.02em;
-    background: linear-gradient(100deg, #b8860b 0%, #ffe68a 28%, #fff7d1 50%, #ffd24a 72%, #b8860b 100%);
-    background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-    animation: shine 5s linear infinite; }
-  @keyframes shine { to { background-position: -220% 0; } }
-  h2 { font-size: 1.02rem; margin: 0 0 10px; color: var(--gold); display: flex; align-items: center; gap: 7px; }
-  h2::before { content: ""; width: 5px; height: 1em; border-radius: 3px; background: linear-gradient(var(--gold), var(--gold2)); }
-  .sub { color: var(--dim); font-size: .9rem; margin: 6px 0 0; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 14px;
-    box-shadow: 0 10px 28px rgba(0,0,0,.35), 0 1px 0 rgba(255,225,140,.07) inset; backdrop-filter: blur(4px); }
-  .hero { text-align: center; border-color: #7a5a1c;
-    background: linear-gradient(180deg, rgba(70,48,14,.9), rgba(34,25,13,.9)); }
-  .hero h2 { justify-content: center; }
-  .hero h2::before { display: none; }
-  .big { font-size: 3rem; font-weight: 900; line-height: 1.1; color: var(--gold); font-variant-numeric: tabular-nums;
-    text-shadow: 0 0 22px rgba(255,200,60,.45); }
-  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .dim { color: var(--dim); font-size: .88rem; }
-  .warn { border-color: var(--red); color: #ffd9d4; text-align: center; }
-  select, button { font: inherit; border-radius: 11px; border: 1px solid var(--line); padding: 11px 16px; }
-  select { background: #2e2213; color: var(--text); }
-  button { cursor: pointer; border: 0; font-weight: 800; color: #3a2600;
-    background: linear-gradient(#ffe27a, #f0b21c); border-bottom: 3px solid #a36c05;
-    box-shadow: 0 4px 14px rgba(255,190,40,.28); transition: transform .08s, filter .15s; }
-  button:hover { filter: brightness(1.08); }
-  button:active { transform: translateY(2px); border-bottom-width: 1px; }
-  button:disabled { filter: grayscale(.7); cursor: default; }
-  #draw { flex: 1; min-width: 140px; font-size: 1.05rem; }
-  button.ghost { background: #2e2213; color: var(--text); border: 1px solid var(--line); font-weight: 400; box-shadow: none; }
-  ol.picks { list-style: none; padding: 0; margin: 16px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px; }
-  ol.picks li { position: relative; overflow: hidden; color: #2a1c00; border-radius: 10px; padding: 10px 12px;
-    background: linear-gradient(#ffe98c, #f1b724); border-bottom: 3px solid #a86f06;
-    display: flex; justify-content: space-between; align-items: baseline;
-    box-shadow: 0 3px 10px rgba(0,0,0,.35); animation: pop .32s cubic-bezier(.2,1.4,.4,1) backwards; }
-  ol.picks li::after { content: ""; position: absolute; inset: 0 auto 0 -60%; width: 40%;
-    background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); animation: sweep .7s ease-out backwards; }
-  @keyframes pop { from { opacity: 0; transform: scale(.7) translateY(8px); } }
-  @keyframes sweep { to { left: 130%; } }
-  ol.picks .n { font-size: 1.2rem; font-weight: 900; font-variant-numeric: tabular-nums; }
-  ol.picks .o { font-size: .72rem; opacity: .65; margin-right: 6px; }
-  ol.picks .p { font-size: .75rem; opacity: .75; }
-  ol.picks li.done { background: linear-gradient(#c9f5b0, #7fd05a); border-bottom-color: #3f8a22; }
-  ol.picks li.done .p::before { content: "✓ "; font-weight: 900; }
-  ol.picks li.lost { background: #4a3d2c; color: #a79a84; border-bottom-color: #2b2217; text-decoration: line-through; box-shadow: none; }
-  #reg { width: 100%; margin-top: 12px; font-size: 1.05rem; background: linear-gradient(#b9f08f, #63bf3c); border-bottom-color: #2f7a17; color: #12360a;
-    box-shadow: 0 4px 14px rgba(110,210,70,.25); }
-  .mine { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .mine span { background: #2f4a22; border: 1px solid #4f7a39; color: #d9f7c6; border-radius: 7px; padding: 3px 9px;
-    font-variant-numeric: tabular-nums; font-weight: 700; font-size: .92rem; }
-  #msg { min-height: 1.2em; color: var(--gold); font-size: .95rem; margin: 12px 0 4px; }
-  table { width: 100%; border-collapse: collapse; font-size: .93rem; font-variant-numeric: tabular-nums; }
-  th, td { text-align: right; padding: 8px 6px; border-bottom: 1px solid var(--line); }
-  tr:last-child td { border-bottom: 0; }
-  th:first-child, td:first-child { text-align: left; }
-  th { color: var(--dim); font-weight: 400; }
-  tbody tr:first-child td { color: var(--gold); font-weight: 700; }
-  .bars { display: flex; align-items: flex-end; gap: 2px; height: 120px; margin-top: 10px; }
-  .bars div { flex: 1; background: linear-gradient(#ffd24a, #b9790a); border-radius: 3px 3px 0 0; min-height: 2px; }
-  .axis { display: flex; justify-content: space-between; font-size: .75rem; color: var(--dim); margin-top: 5px; }
-  footer { color: var(--dim); font-size: .8rem; margin-top: 24px; text-align: center; }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5;
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+    font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  main { max-width: 680px; margin: 0 auto; padding: 44px 20px 72px; }
+
+  /* 머리말 */
+  header { padding-bottom: 22px; border-bottom: 1px solid var(--border); }
+  .eyebrow { margin: 0 0 8px; font-size: .7rem; font-weight: 600; letter-spacing: .16em; color: var(--gold); }
+  h1 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.25; }
+  .sub { margin: 6px 0 0; font-size: .875rem; color: var(--dim); }
+
+  section { margin-top: 40px; }
+  h2 { margin: 0 0 14px; font-size: .8125rem; font-weight: 600; color: var(--dim); letter-spacing: .01em; }
+  .dim { color: var(--dim); font-size: .8125rem; }
+  p { margin: 0; }
+
+  .notice { margin-top: 20px; padding: 10px 14px; border-left: 2px solid var(--gold); background: var(--surface); font-size: .875rem; }
+
+  /* 예상 커트라인 */
+  .forecast { margin-top: 28px; }
+  .forecast-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .forecast-top h2 { margin: 0; color: var(--text); font-size: .9375rem; }
+  .forecast-top span { font-size: .8125rem; color: var(--dim); }
+  .big { margin-top: 10px; font-size: clamp(3.4rem, 15vw, 5.25rem); font-weight: 700; letter-spacing: -.045em; line-height: 1; color: var(--gold); }
+  #range { margin-top: 10px; font-size: .9375rem; color: var(--dim); }
+
+  /* 번호 뽑기 */
+  .draw { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 22px; }
+  .draw h2 { color: var(--text); font-size: 1rem; margin-bottom: 16px; }
+  .controls { display: flex; gap: 8px; align-items: stretch; }
+  .controls label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  select, button { font: inherit; height: 46px; border-radius: 6px; }
+  select { flex: 0 0 96px; padding: 0 12px; background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  button { cursor: pointer; padding: 0 18px; border: 1px solid transparent; transition: background-color .12s, border-color .12s, color .12s; }
+  #draw { flex: 1; background: var(--gold); color: #1C1A17; font-weight: 700; font-size: 1rem; }
+  #draw:hover { background: #D6B36E; }
+  #draw:disabled { background: var(--border); color: var(--faint); cursor: default; }
+  #copy { background: transparent; border-color: var(--border); color: var(--dim); font-size: .875rem; }
+  #copy:hover { color: var(--text); border-color: var(--faint); }
+  select:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  ol.picks { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: 8px; }
+  ol.picks:empty { margin: 0; }
+  ol.picks li { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; height: 50px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 4px; animation: in .18s ease-out backwards; }
+  @keyframes in { from { opacity: 0; transform: translateY(4px); } }
+  ol.picks .o { align-self: stretch; display: grid; place-items: center; border-right: 1px dashed var(--border); font-size: .6875rem; color: var(--faint); }
+  ol.picks .n { padding-left: 14px; font-size: 1.1875rem; font-weight: 600; letter-spacing: .03em; }
+  ol.picks .p { padding-right: 12px; font-size: .75rem; color: var(--dim); }
+  ol.picks li.done { border-color: #6A5B3A; }
+  ol.picks li.done .n { color: var(--gold); }
+  ol.picks li.done .p::before { content: "등록 · "; color: var(--gold); }
+  ol.picks li.lost { opacity: .45; }
+  ol.picks li.lost .n { text-decoration: line-through; }
+
+  #reg { width: 100%; margin-top: 12px; background: transparent; border-color: var(--gold); color: var(--gold); font-weight: 600; }
+  #reg:hover { background: rgba(201, 164, 92, .1); }
+  #reg:disabled { border-color: var(--border); color: var(--dim); background: transparent; cursor: default; }
+  #msg { margin-top: 14px; font-size: .9375rem; }
+  #msg:empty { margin: 0; }
+  .hint { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .hint b { color: var(--text); font-weight: 600; }
+
+  /* 내가 등록한 번호 */
+  .mine { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 1.0625rem; font-weight: 600; letter-spacing: .03em; }
+  .mine + p { margin-top: 10px; }
+
+  /* 회차별 커트라인 */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: right; padding: 11px 0 11px 12px; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  th { font-size: .75rem; font-weight: 500; color: var(--faint); border-bottom: 1px solid var(--border); padding-top: 0; }
+  td { font-size: .9375rem; color: var(--dim); border-bottom: 1px solid var(--border); }
+  tbody tr:first-child td { color: var(--text); font-weight: 600; }
+  tbody tr:first-child td:nth-child(3) { color: var(--gold); }
+
+  /* 당첨 번호 분포 */
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .chart-head h2 { margin: 0; }
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 132px; border-bottom: 1px solid var(--border);
+    background: linear-gradient(var(--border), var(--border)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--border), var(--border)) 0 50% / 100% 1px no-repeat; }
+  .bars div { flex: 1; min-height: 1px; background: #7D7567; }
+  .bars div:hover { background: var(--gold); }
+  .axis { display: flex; justify-content: space-between; margin-top: 8px; font-size: .75rem; color: var(--dim); }
+
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--border); font-size: .75rem; color: var(--faint); }
+
+  @media (max-width: 520px) {
+    main { padding: 28px 16px 56px; }
+    h1 { font-size: 1.3125rem; }
+    section { margin-top: 32px; }
+    .draw { padding: 16px; margin-left: -4px; margin-right: -4px; }
+    ol.picks { grid-template-columns: 1fr 1fr; gap: 6px; }
+    ol.picks li { grid-template-columns: 28px 1fr auto; height: 46px; }
+    ol.picks .n { padding-left: 10px; font-size: 1.0625rem; letter-spacing: .01em; }
+    ol.picks .p { padding-right: 8px; font-size: .6875rem; }
+    ol.picks li.done .p::before { content: "✓ "; }
+    select { flex-basis: 84px; }
+    th:nth-child(2), td:nth-child(2) { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { ol.picks li { animation: none; } }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <div class="coin">G</div>
+    <p class="eyebrow">GOLDRICH · 황금 금고</p>
     <h1>황금 금고 번호 추천기</h1>
-    <p class="sub">골드리치의 비밀금고 · 실제 당첨 번호 보고 뽑아주는 팬메이드 추천기</p>
+    <p class="sub">실제 당첨 번호를 보고 오늘 넣을 번호를 뽑아줍니다.</p>
   </header>
 
-  <div id="stale" class="card warn" hidden></div>
+  <div id="stale" class="notice" hidden></div>
 
-  <section class="card hero">
-    <h2 id="roundTitle">불러오는 중…</h2>
-    <div class="dim">예상 커트라인</div>
+  <section class="forecast">
+    <div class="forecast-top">
+      <h2 id="roundTitle">불러오는 중…</h2>
+      <span>예상 커트라인</span>
+    </div>
     <div class="big" id="median">–</div>
-    <div class="dim" id="range"></div>
+    <p id="range"></p>
   </section>
 
-  <section class="card">
+  <section class="draw">
     <h2>번호 뽑기</h2>
-    <div class="row">
-      <label for="count">티켓</label>
+    <div class="controls">
+      <label for="count">티켓 수</label>
       <select id="count"></select>
       <button id="draw" disabled>번호 뽑기</button>
-      <button id="copy" class="ghost" hidden>복사</button>
+      <button id="copy" hidden>복사</button>
     </div>
     <ol class="picks" id="picks"></ol>
     <button id="reg" hidden>이 번호로 등록</button>
     <p id="msg"></p>
-    <p class="dim">마음에 들면 <b>등록</b>을 눌러 주세요. 등록된 번호는 다른 사람한테 안 나와서 여기 쓰는 사람끼리는 안 겹칩니다. <span id="takenCount"></span></p>
+    <p class="dim hint">마음에 들면 <b>등록</b>을 눌러 주세요. 등록된 번호는 다른 사람한테 안 나와서, 여기 쓰는 사람끼리는 안 겹칩니다. <span id="takenCount"></span></p>
   </section>
 
-  <section class="card" id="mineCard" hidden>
+  <section id="mineCard" hidden>
     <h2 id="mineTitle">내가 등록한 번호</h2>
     <div class="mine" id="mine"></div>
-    <p class="dim" style="margin:10px 0 0">이 기기에만 저장돼요. 게임에 넣을 때 보고 쓰세요.</p>
+    <p class="dim">이 기기에만 저장돼요. 게임에 넣을 때 보고 쓰세요.</p>
   </section>
 
-  <section class="card">
+  <section>
     <h2>회차별 커트라인</h2>
     <table>
       <thead><tr><th>회차</th><th>최저 당첨</th><th>커트라인</th><th>전날 대비</th></tr></thead>
@@ -135,9 +164,11 @@
     </table>
   </section>
 
-  <section class="card">
-    <h2 id="chartTitle">당첨 번호 분포</h2>
-    <div class="dim">막대가 높은 구간일수록 당첨 번호가 촘촘하게 나왔어요.</div>
+  <section>
+    <div class="chart-head">
+      <h2 id="chartTitle">당첨 번호 분포</h2>
+      <span class="dim">막대가 높을수록 당첨 번호가 촘촘</span>
+    </div>
     <div class="bars" id="bars"></div>
     <div class="axis" id="axis"></div>
   </section>
@@ -263,7 +294,7 @@ function render(rounds, m) {
   const d = new Date(START + n * 864e5);
   $("roundTitle").textContent = `${next}회차 · ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
   $("median").textContent = fmt(m.median);
-  $("range").textContent = `${fmt(m.lo)} ~ ${fmt(m.hi)} 사이로 보는 중 · ${n}회차까지 반영`;
+  $("range").textContent = `${fmt(m.lo)} – ${fmt(m.hi)} 사이로 보는 중 · ${n}회차까지 반영`;
   $("hist").innerHTML = rounds.map((r, i) => {
     const c = r[r.length - 1], g = i ? (c / rounds[i - 1][rounds[i - 1].length - 1]).toFixed(2) + "배" : "–";
     return `<tr><td>${i + 1}회차</td><td>${fmt(r[0])}</td><td>${fmt(c)}</td><td>${g}</td></tr>`;
@@ -278,7 +309,7 @@ function render(rounds, m) {
   const mx = Math.max(...vals);
   $("chartTitle").textContent = `${n}회차 당첨 번호 분포`;
   $("bars").innerHTML = vals.map(v => `<div style="height:${(v / mx * 100).toFixed(1)}%" title="${(v * 100).toFixed(0)}%"></div>`).join("");
-  $("axis").innerHTML = `<span>${fmt(from)}</span><span>최고 ${(mx * 100).toFixed(0)}%</span><span>${fmt(to)} (커트라인)</span>`;
+  $("axis").innerHTML = `<span>${fmt(from)}</span><span>가장 높은 막대 ${(mx * 100).toFixed(0)}%</span><span>${fmt(to)}</span>`;
   // 기록이 늦었는지 안내 (한국 시간 기준 오늘 회차)
   const todayRound = Math.floor((Date.now() + 9 * 36e5 - START) / 864e5) + 1;
   if (todayRound > next) {
@@ -327,7 +358,7 @@ async function main() {
     const { picks, any } = draw(m, +sel.value, taken);
     last = picks.map(p => p.k);
     $("picks").innerHTML = picks.map((p, i) =>
-      `<li data-k="${p.k}" style="animation-delay:${i * 35}ms"><span><span class="o">${i + 1}</span><span class="n">${p.k}</span></span><span class="p">${(p.p * 100).toFixed(1)}%</span></li>`).join("");
+      `<li data-k="${p.k}" style="animation-delay:${i * 18}ms"><span class="o">${String(i + 1).padStart(2, "0")}</span><span class="n">${p.k}</span><span class="p">${(p.p * 100).toFixed(1)}%</span></li>`).join("");
     $("msg").textContent = `${picks.length}장 다 넣으면 하나라도 걸릴 확률 약 ${(any * 100).toFixed(0)}%`;
     $("copy").hidden = false; $("copy").textContent = "복사";
     reg.hidden = false; reg.disabled = false; reg.textContent = "이 번호로 등록";
