@@ -201,19 +201,25 @@ function parse(text) {
   return rounds;
 }
 
-// 한 회차의 구간별 당첨 밀도를 (번호 ÷ 커트라인) 격자에 올린다
+// 당첨 번호의 누적 순위: 번호 k 이하인 당첨이 몇 개인지 (기록이 일부 표본이어도 동작)
+function rankAt(nums, k) {
+  const n = nums.length;
+  if (k < nums[0]) return 0;
+  if (k >= nums[n - 1]) return WINNERS;
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (nums[mid] <= k) lo = mid; else hi = mid; }
+  const step = (WINNERS - 1) / (n - 1), f = (k - nums[lo]) / (nums[hi] - nums[lo]);
+  return 1 + (lo + f) * step;
+}
+// 번호 a~b 구간의 당첨 밀도(당첨 개수 ÷ 번호 개수)
+const densityIn = (nums, a, b) => (rankAt(nums, b) - rankAt(nums, a)) / Math.max(b - a, 1);
+
+// 한 회차의 구간별 당첨 밀도를 (번호 ÷ 커트라인) 격자에 올린다 (격자점 ±1.25% 구간)
 function densityShape(nums) {
-  const cut = nums[nums.length - 1], per = WINNERS / (nums.length - 1);
-  const d = new Float64Array(NG);
-  for (let i = 0; i + 1 < nums.length; i++) {
-    const a = nums[i] / cut, b = nums[i + 1] / cut, dens = per / Math.max(nums[i + 1] - nums[i], 1);
-    for (let g = 0; g < NG; g++) { const x = g / (NG - 1); if (x >= a && x <= b) d[g] = dens; }
-  }
-  const out = new Float64Array(NG);
+  const cut = nums[nums.length - 1], HALF = 0.0125, out = new Float64Array(NG);
   for (let g = 0; g < NG; g++) {
-    let s = 0;
-    for (let k = -3; k <= 3; k++) s += d[Math.min(NG - 1, Math.max(0, g + k))];
-    out[g] = s / 7;
+    const x = g / (NG - 1);
+    out[g] = densityIn(nums, Math.max(0, (x - HALF) * cut), Math.min(cut, (x + HALF) * cut));
   }
   return out;
 }
@@ -299,12 +305,11 @@ function render(rounds, m) {
     return `<tr><td>${i + 1}회차</td><td>${fmt(r[0])}</td><td>${fmt(c)}</td><td>${g}</td></tr>`;
   }).reverse().join("");
   // 최근 회차의 구간별 비율 막대
-  const r = rounds[n - 1], per = WINNERS / (r.length - 1), from = r[1], to = r[r.length - 1], B = 40;
-  const vals = []; for (let b = 0; b < B; b++) {
-    const x = from + (to - from) * (b + 0.5) / B; let v = 0;
-    for (let i = 0; i + 1 < r.length; i++) if (x >= r[i] && x <= r[i + 1]) v = per / Math.max(r[i + 1] - r[i], 1);
-    vals.push(v);
-  }
+  const r = rounds[n - 1], to = r[r.length - 1], B = 40;
+  let from = r[0];                                  // 당첨의 5%가 지난 지점부터 그린다(앞쪽 긴 꼬리 생략)
+  for (const k of r) { if (rankAt(r, k) >= WINNERS * 0.05) { from = k; break; } }
+  const vals = []; for (let b = 0; b < B; b++)
+    vals.push(densityIn(r, from + (to - from) * b / B, from + (to - from) * (b + 1) / B));
   const mx = Math.max(...vals);
   $("chartTitle").textContent = `${n}회차 당첨 번호 분포`;
   $("bars").innerHTML = vals.map(v => `<div style="height:${(v / mx * 100).toFixed(1)}%" title="${(v * 100).toFixed(0)}%"></div>`).join("");
