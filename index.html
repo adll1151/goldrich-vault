@@ -68,6 +68,14 @@
   ol.picks .n { font-size: 1.2rem; font-weight: 900; font-variant-numeric: tabular-nums; }
   ol.picks .o { font-size: .72rem; opacity: .65; margin-right: 6px; }
   ol.picks .p { font-size: .75rem; opacity: .75; }
+  ol.picks li.done { background: linear-gradient(#c9f5b0, #7fd05a); border-bottom-color: #3f8a22; }
+  ol.picks li.done .p::before { content: "✓ "; font-weight: 900; }
+  ol.picks li.lost { background: #4a3d2c; color: #a79a84; border-bottom-color: #2b2217; text-decoration: line-through; box-shadow: none; }
+  #reg { width: 100%; margin-top: 12px; font-size: 1.05rem; background: linear-gradient(#b9f08f, #63bf3c); border-bottom-color: #2f7a17; color: #12360a;
+    box-shadow: 0 4px 14px rgba(110,210,70,.25); }
+  .mine { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .mine span { background: #2f4a22; border: 1px solid #4f7a39; color: #d9f7c6; border-radius: 7px; padding: 3px 9px;
+    font-variant-numeric: tabular-nums; font-weight: 700; font-size: .92rem; }
   #msg { min-height: 1.2em; color: var(--gold); font-size: .95rem; margin: 12px 0 4px; }
   table { width: 100%; border-collapse: collapse; font-size: .93rem; font-variant-numeric: tabular-nums; }
   th, td { text-align: right; padding: 8px 6px; border-bottom: 1px solid var(--line); }
@@ -108,8 +116,15 @@
       <button id="copy" class="ghost" hidden>복사</button>
     </div>
     <ol class="picks" id="picks"></ol>
+    <button id="reg" hidden>이 번호로 등록</button>
     <p id="msg"></p>
-    <p class="dim">위에서부터 순서대로 넣으세요. 뽑을 때마다 번호가 바뀝니다. 다 같은 번호를 넣으면 다 같이 떨어지니까요.</p>
+    <p class="dim">마음에 들면 <b>등록</b>을 눌러 주세요. 등록된 번호는 다른 사람한테 안 나와서 여기 쓰는 사람끼리는 안 겹칩니다. <span id="takenCount"></span></p>
+  </section>
+
+  <section class="card" id="mineCard" hidden>
+    <h2 id="mineTitle">내가 등록한 번호</h2>
+    <div class="mine" id="mine"></div>
+    <p class="dim" style="margin:10px 0 0">이 기기에만 저장돼요. 게임에 넣을 때 보고 쓰세요.</p>
   </section>
 
   <section class="card">
@@ -134,6 +149,13 @@
 "use strict";
 const RECENCY = 0.6, DAMP = 0.75, WINNERS = 1000, NG = 201, SPACING = 150;
 const START = Date.UTC(2026, 11, 17);          // 1회차 날짜(한국 시간 기준)
+const API = "https://rzmvhnwxwbyxowqgouyw.supabase.co/rest/v1/rpc/";
+const KEY = "sb_publishable_eeUkhCUMxyuCzXC8KHEBGA_bBHw9EeW";     // 공개용 키
+async function rpc(fn, body) {
+  const r = await fetch(API + fn, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(fn + " " + r.status);
+  return r.json();
+}
 const fmt = n => Math.round(n).toLocaleString("ko-KR");
 const $ = id => document.getElementById(id);
 
@@ -214,11 +236,11 @@ function winProb(m, k, c) {                      // 커트라인이 c 일 때 �
   return m.pe[i] * (1 - f) + m.pe[Math.min(NG - 1, i + 1)] * f;
 }
 
-function draw(m, count) {
+function draw(m, count, taken) {
   const S = m.C.length, lo = Math.floor(m.C[0] * 0.55), hi = Math.floor(m.C[S - 1]);
   const cand = []; for (let k = lo; k < hi; k++) if (okNumber(k)) cand.push(k);
   const P = m.C.map(c => Float32Array.from(cand, k => winProb(m, k, c)));
-  const alive = new Float64Array(S).fill(1), usable = new Uint8Array(cand.length).fill(1), picks = [];
+  const alive = new Float64Array(S).fill(1), usable = Uint8Array.from(cand, k => taken.has(k) ? 0 : 1), picks = [];
   for (let t = 0; t < count; t++) {
     const gain = new Float64Array(cand.length); let best = 0;
     for (let s = 0; s < S; s++) { const w = m.W[s] * alive[s], row = P[s]; if (w < 1e-12) continue;
@@ -281,15 +303,52 @@ async function main() {
     return;
   }
   render(rounds, m);
-  const btn = $("draw"); btn.disabled = false;
+  // 오늘 진행 중인 회차(한국 시간). 기록이 늦어도 등록은 오늘 회차로 묶는다.
+  const round = Math.min(60, Math.max(rounds.length + 1, Math.floor((Date.now() + 9 * 36e5 - START) / 864e5) + 1));
+  const taken = new Set();
+  const showTaken = () => { $("takenCount").textContent = taken.size ? `지금까지 ${fmt(taken.size)}개 등록됨.` : ""; };
+  try { (await rpc("vault_taken", { p_round: round })).forEach(k => taken.add(k)); } catch (e) {}
+  showTaken();
+
+  // 내가 등록한 번호는 이 기기에 기억
+  const storeKey = "vault-mine";
+  let mine = [];
+  try { const v = JSON.parse(localStorage.getItem(storeKey)); if (v && v.round === round) mine = v.nums; } catch (e) {}
+  const showMine = () => {
+    $("mineCard").hidden = !mine.length;
+    $("mineTitle").textContent = `내가 등록한 번호 · ${round}회차 ${mine.length}개`;
+    $("mine").innerHTML = mine.map(k => `<span>${k}</span>`).join("");
+  };
+  showMine();
+
+  const btn = $("draw"), reg = $("reg"); btn.disabled = false;
   let last = [];
   btn.onclick = () => {
-    const { picks, any } = draw(m, +sel.value);
+    const { picks, any } = draw(m, +sel.value, taken);
     last = picks.map(p => p.k);
     $("picks").innerHTML = picks.map((p, i) =>
-      `<li style="animation-delay:${i * 35}ms"><span><span class="o">${i + 1}</span><span class="n">${p.k}</span></span><span class="p">${(p.p * 100).toFixed(1)}%</span></li>`).join("");
+      `<li data-k="${p.k}" style="animation-delay:${i * 35}ms"><span><span class="o">${i + 1}</span><span class="n">${p.k}</span></span><span class="p">${(p.p * 100).toFixed(1)}%</span></li>`).join("");
     $("msg").textContent = `${picks.length}장 다 넣으면 하나라도 걸릴 확률 약 ${(any * 100).toFixed(0)}%`;
     $("copy").hidden = false; $("copy").textContent = "복사";
+    reg.hidden = false; reg.disabled = false; reg.textContent = "이 번호로 등록";
+  };
+  reg.onclick = async () => {
+    if (!last.length) return;
+    reg.disabled = true; reg.textContent = "등록 중…";
+    let ok;
+    try { ok = new Set(await rpc("vault_claim", { p_round: round, p_numbers: last })); }
+    catch (e) { reg.disabled = false; reg.textContent = "이 번호로 등록"; $("msg").textContent = "등록에 실패했어요. 잠깐 뒤에 다시 눌러보세요."; return; }
+    const lost = last.filter(k => !ok.has(k));
+    document.querySelectorAll("#picks li").forEach(li => li.classList.add(ok.has(+li.dataset.k) ? "done" : "lost"));
+    last.forEach(k => taken.add(k));
+    last = last.filter(k => ok.has(k));
+    mine = [...new Set([...mine, ...last])];
+    try { localStorage.setItem(storeKey, JSON.stringify({ round, nums: mine })); } catch (e) {}
+    showMine(); showTaken();
+    reg.textContent = "등록 완료";
+    $("msg").textContent = lost.length
+      ? `${last.length}개 등록 완료. ${lost.length}개는 방금 다른 분이 먼저 가져가서 뺐어요. 줄 그어진 번호는 넣지 마세요.`
+      : `${last.length}개 등록 완료! 이제 이 번호는 다른 사람한테 안 나와요.`;
   };
   $("copy").onclick = async () => {
     try { await navigator.clipboard.writeText(last.join("\n")); $("copy").textContent = "복사 완료"; }
