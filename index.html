@@ -4,58 +4,97 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>황금 금고 번호 추천기</title>
-<meta name="description" content="메이플스토리 골드리치의 비밀금고(황금 금고) 실제 당첨 기록으로 번호를 추천하는 비공식 도구">
+<meta name="description" content="메이플스토리 골드리치의 비밀금고 황금 금고 번호 추천기 (팬메이드)">
 <style>
   :root {
-    --bg: #17120c; --card: #221a10; --line: #3a2d1a; --text: #f3e9d6; --dim: #b3a488;
-    --gold: #f2c230; --gold2: #d99a12; --red: #c9483f; --ok: #7fc97f;
+    --bg: #120d07; --card: rgba(38,28,15,.82); --line: #4a381c; --text: #f6ecd8; --dim: #b9a888;
+    --gold: #ffd24a; --gold2: #e0a013; --red: #d0564b;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; line-height: 1.55; }
-  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 60px; }
-  h1 { font-size: 1.55rem; margin: 8px 0 2px; color: var(--gold); }
-  h2 { font-size: 1.05rem; margin: 0 0 10px; color: var(--gold); }
-  .sub { color: var(--dim); font-size: .9rem; margin: 0 0 18px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-  .big { font-size: 1.9rem; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+  body { margin: 0; color: var(--text); line-height: 1.55; min-height: 100vh;
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background:
+      radial-gradient(900px 420px at 50% -120px, rgba(255,196,60,.22), transparent 70%),
+      radial-gradient(600px 300px at 100% 100%, rgba(200,120,20,.12), transparent 70%),
+      repeating-linear-gradient(45deg, rgba(255,210,90,.025) 0 2px, transparent 2px 14px),
+      var(--bg);
+    background-attachment: fixed; }
+  main { max-width: 760px; margin: 0 auto; padding: 26px 16px 60px; }
+  header { text-align: center; margin-bottom: 20px; }
+  .coin { width: 68px; height: 68px; margin: 0 auto 8px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #fff3b0, #ffd24a 38%, #c98a0a 78%);
+    box-shadow: 0 0 0 4px #8a5d05 inset, 0 0 34px rgba(255,200,60,.45), 0 6px 14px rgba(0,0,0,.5);
+    display: grid; place-items: center; font-size: 1.9rem; font-weight: 900; color: #7a5200;
+    text-shadow: 0 1px 0 #ffe9a0; animation: bob 3.2s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-5px) rotate(6deg); } }
+  h1 { font-size: 1.9rem; margin: 0; letter-spacing: -.02em;
+    background: linear-gradient(100deg, #b8860b 0%, #ffe68a 28%, #fff7d1 50%, #ffd24a 72%, #b8860b 100%);
+    background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shine 5s linear infinite; }
+  @keyframes shine { to { background-position: -220% 0; } }
+  h2 { font-size: 1.02rem; margin: 0 0 10px; color: var(--gold); display: flex; align-items: center; gap: 7px; }
+  h2::before { content: ""; width: 5px; height: 1em; border-radius: 3px; background: linear-gradient(var(--gold), var(--gold2)); }
+  .sub { color: var(--dim); font-size: .9rem; margin: 6px 0 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 14px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.35), 0 1px 0 rgba(255,225,140,.07) inset; backdrop-filter: blur(4px); }
+  .hero { text-align: center; border-color: #7a5a1c;
+    background: linear-gradient(180deg, rgba(70,48,14,.9), rgba(34,25,13,.9)); }
+  .hero h2 { justify-content: center; }
+  .hero h2::before { display: none; }
+  .big { font-size: 3rem; font-weight: 900; line-height: 1.1; color: var(--gold); font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 22px rgba(255,200,60,.45); }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .dim { color: var(--dim); font-size: .88rem; }
-  .warn { border-color: var(--red); color: #ffd9d4; }
-  select, button { font: inherit; border-radius: 9px; border: 1px solid var(--line); padding: 10px 14px; }
-  select { background: #2c2114; color: var(--text); }
-  button { cursor: pointer; background: linear-gradient(#f7d04a, var(--gold2)); color: #2a1c00; font-weight: 700; border: 0; }
-  button.ghost { background: #2c2114; color: var(--text); border: 1px solid var(--line); font-weight: 400; }
-  button:active { transform: translateY(1px); }
-  ol.picks { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-  ol.picks li { background: linear-gradient(#fbe27a, #eeb522); color: #2a1c00; border-radius: 9px; padding: 9px 12px;
-    display: flex; justify-content: space-between; align-items: baseline; border-bottom: 3px solid #a86f06; }
-  ol.picks .n { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-  ol.picks .o { font-size: .72rem; opacity: .7; margin-right: 6px; }
+  .warn { border-color: var(--red); color: #ffd9d4; text-align: center; }
+  select, button { font: inherit; border-radius: 11px; border: 1px solid var(--line); padding: 11px 16px; }
+  select { background: #2e2213; color: var(--text); }
+  button { cursor: pointer; border: 0; font-weight: 800; color: #3a2600;
+    background: linear-gradient(#ffe27a, #f0b21c); border-bottom: 3px solid #a36c05;
+    box-shadow: 0 4px 14px rgba(255,190,40,.28); transition: transform .08s, filter .15s; }
+  button:hover { filter: brightness(1.08); }
+  button:active { transform: translateY(2px); border-bottom-width: 1px; }
+  button:disabled { filter: grayscale(.7); cursor: default; }
+  #draw { flex: 1; min-width: 140px; font-size: 1.05rem; }
+  button.ghost { background: #2e2213; color: var(--text); border: 1px solid var(--line); font-weight: 400; box-shadow: none; }
+  ol.picks { list-style: none; padding: 0; margin: 16px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px; }
+  ol.picks li { position: relative; overflow: hidden; color: #2a1c00; border-radius: 10px; padding: 10px 12px;
+    background: linear-gradient(#ffe98c, #f1b724); border-bottom: 3px solid #a86f06;
+    display: flex; justify-content: space-between; align-items: baseline;
+    box-shadow: 0 3px 10px rgba(0,0,0,.35); animation: pop .32s cubic-bezier(.2,1.4,.4,1) backwards; }
+  ol.picks li::after { content: ""; position: absolute; inset: 0 auto 0 -60%; width: 40%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); animation: sweep .7s ease-out backwards; }
+  @keyframes pop { from { opacity: 0; transform: scale(.7) translateY(8px); } }
+  @keyframes sweep { to { left: 130%; } }
+  ol.picks .n { font-size: 1.2rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+  ol.picks .o { font-size: .72rem; opacity: .65; margin-right: 6px; }
   ol.picks .p { font-size: .75rem; opacity: .75; }
-  table { width: 100%; border-collapse: collapse; font-size: .92rem; font-variant-numeric: tabular-nums; }
-  th, td { text-align: right; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+  #msg { min-height: 1.2em; color: var(--gold); font-size: .95rem; margin: 12px 0 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: .93rem; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
   th:first-child, td:first-child { text-align: left; }
   th { color: var(--dim); font-weight: 400; }
-  .bars { display: flex; align-items: flex-end; gap: 2px; height: 110px; margin-top: 8px; }
-  .bars div { flex: 1; background: var(--gold2); border-radius: 2px 2px 0 0; min-height: 1px; }
-  .axis { display: flex; justify-content: space-between; font-size: .75rem; color: var(--dim); margin-top: 4px; }
-  ul { margin: 6px 0 0; padding-left: 18px; }
-  li { margin-bottom: 4px; }
-  footer { color: var(--dim); font-size: .8rem; margin-top: 22px; }
-  #msg { min-height: 1.2em; }
+  tbody tr:first-child td { color: var(--gold); font-weight: 700; }
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 120px; margin-top: 10px; }
+  .bars div { flex: 1; background: linear-gradient(#ffd24a, #b9790a); border-radius: 3px 3px 0 0; min-height: 2px; }
+  .axis { display: flex; justify-content: space-between; font-size: .75rem; color: var(--dim); margin-top: 5px; }
+  footer { color: var(--dim); font-size: .8rem; margin-top: 24px; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>황금 금고 번호 추천기</h1>
-  <p class="sub">골드리치의 비밀금고 · 실제 당첨 기록으로 계산하는 비공식 도구</p>
+  <header>
+    <div class="coin">G</div>
+    <h1>황금 금고 번호 추천기</h1>
+    <p class="sub">골드리치의 비밀금고 · 실제 당첨 번호 보고 뽑아주는 팬메이드 추천기</p>
+  </header>
 
   <div id="stale" class="card warn" hidden></div>
 
-  <section class="card">
+  <section class="card hero">
     <h2 id="roundTitle">불러오는 중…</h2>
-    <div class="dim">다음 커트라인 예상</div>
+    <div class="dim">예상 커트라인</div>
     <div class="big" id="median">–</div>
     <div class="dim" id="range"></div>
   </section>
@@ -63,50 +102,32 @@
   <section class="card">
     <h2>번호 뽑기</h2>
     <div class="row">
-      <label for="count">응모권</label>
+      <label for="count">티켓</label>
       <select id="count"></select>
       <button id="draw" disabled>번호 뽑기</button>
       <button id="copy" class="ghost" hidden>복사</button>
     </div>
     <ol class="picks" id="picks"></ol>
-    <p class="dim" id="msg"></p>
-    <p class="dim">위에서부터 먼저 쓰세요. 누를 때마다, 사람마다 다른 번호가 나와요. 같은 번호를 여러 명이 넣으면 모두 탈락하기 때문이에요.</p>
+    <p id="msg"></p>
+    <p class="dim">위에서부터 순서대로 넣으세요. 뽑을 때마다 번호가 바뀝니다. 다 같은 번호를 넣으면 다 같이 떨어지니까요.</p>
   </section>
 
   <section class="card">
-    <h2>지난 회차</h2>
+    <h2>회차별 커트라인</h2>
     <table>
-      <thead><tr><th>회차</th><th>가장 작은 당첨</th><th>커트라인</th><th>전날 대비</th></tr></thead>
+      <thead><tr><th>회차</th><th>최저 당첨</th><th>커트라인</th><th>전날 대비</th></tr></thead>
       <tbody id="hist"></tbody>
     </table>
   </section>
 
   <section class="card">
-    <h2 id="chartTitle">구간별 '혼자인 번호' 비율</h2>
-    <div class="dim">막대가 높을수록 그 구간에서 혼자 고른 번호가 많았다는 뜻이에요.</div>
+    <h2 id="chartTitle">당첨 번호 분포</h2>
+    <div class="dim">막대가 높은 구간일수록 당첨 번호가 촘촘하게 나왔어요.</div>
     <div class="bars" id="bars"></div>
     <div class="axis" id="axis"></div>
   </section>
 
-  <section class="card">
-    <h2>어떻게 계산하나요</h2>
-    <ul>
-      <li>황금 금고는 혼자만 고른 번호 중 작은 순서로 1,000개가 당첨돼요. 1,000번째 번호가 커트라인이에요.</li>
-      <li>회차별 커트라인 상승률로 다음 커트라인의 범위를 예측해요.</li>
-      <li>당첨 번호 간격으로 구간별 '혼자일 확률'을 구하고, 커트라인 바로 아래 구간에 번호를 나눠 담아요.</li>
-      <li>커트라인이 낮게 나올 때와 높게 나올 때 모두 한 장은 걸리도록 묶음으로 골라요.</li>
-    </ul>
-    <h2 style="margin-top:14px">꼭 알아두세요</h2>
-    <ul>
-      <li>확률은 추정치예요. 커트라인 예측이 빗나가면 전부 탈락할 수 있어요.</li>
-      <li>이 도구를 쓰는 사람이 많아질수록 추천 구간이 붐벼서 확률이 내려가요.</li>
-      <li>당첨 기록은 매일 자정 이후 전날 결과가 공개되면 반영돼요.</li>
-    </ul>
-  </section>
-
-  <footer>
-    넥슨·메이플스토리와 관계없는 팬 제작 도구예요. 당첨 기록은 게임 안에서 공개되는 회차별 당첨 번호를 바탕으로 해요.
-  </footer>
+  <footer>넥슨·메이플스토리와 무관한 팬메이드 사이트입니다. 재미로만 봐주세요.</footer>
 </main>
 
 <script>
@@ -218,9 +239,9 @@ function draw(m, count) {
 function render(rounds, m) {
   const n = rounds.length, next = n + 1;
   const d = new Date(START + n * 864e5);
-  $("roundTitle").textContent = `${next}회차 (${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일) 추천`;
+  $("roundTitle").textContent = `${next}회차 · ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
   $("median").textContent = fmt(m.median);
-  $("range").textContent = `80% 범위 ${fmt(m.lo)} ~ ${fmt(m.hi)} · ${n}회차까지 반영`;
+  $("range").textContent = `${fmt(m.lo)} ~ ${fmt(m.hi)} 사이로 보는 중 · ${n}회차까지 반영`;
   $("hist").innerHTML = rounds.map((r, i) => {
     const c = r[r.length - 1], g = i ? (c / rounds[i - 1][rounds[i - 1].length - 1]).toFixed(2) + "배" : "–";
     return `<tr><td>${i + 1}회차</td><td>${fmt(r[0])}</td><td>${fmt(c)}</td><td>${g}</td></tr>`;
@@ -233,14 +254,14 @@ function render(rounds, m) {
     vals.push(v);
   }
   const mx = Math.max(...vals);
-  $("chartTitle").textContent = `${n}회차 구간별 '혼자인 번호' 비율`;
+  $("chartTitle").textContent = `${n}회차 당첨 번호 분포`;
   $("bars").innerHTML = vals.map(v => `<div style="height:${(v / mx * 100).toFixed(1)}%" title="${(v * 100).toFixed(0)}%"></div>`).join("");
   $("axis").innerHTML = `<span>${fmt(from)}</span><span>최고 ${(mx * 100).toFixed(0)}%</span><span>${fmt(to)} (커트라인)</span>`;
   // 기록이 늦었는지 안내 (한국 시간 기준 오늘 회차)
   const todayRound = Math.floor((Date.now() + 9 * 36e5 - START) / 864e5) + 1;
   if (todayRound > next) {
     $("stale").hidden = false;
-    $("stale").textContent = `아직 ${todayRound - 1}회차 결과가 반영되지 않았어요. 지금 보이는 추천은 ${n}회차까지의 기록으로 계산한 거예요.`;
+    $("stale").textContent = `${todayRound - 1}회차 결과가 아직 안 올라왔어요. 지금은 ${n}회차까지만 반영된 추천입니다.`;
   }
 }
 
@@ -255,8 +276,8 @@ async function main() {
     if (!rounds.length) throw new Error("empty");
     m = model(rounds);
   } catch (e) {
-    $("roundTitle").textContent = "기록을 불러오지 못했어요";
-    $("msg").textContent = "잠시 뒤 새로고침해 주세요.";
+    $("roundTitle").textContent = "기록을 못 불러왔어요";
+    $("msg").textContent = "잠깐 뒤에 새로고침 해보세요.";
     return;
   }
   render(rounds, m);
@@ -266,12 +287,12 @@ async function main() {
     const { picks, any } = draw(m, +sel.value);
     last = picks.map(p => p.k);
     $("picks").innerHTML = picks.map((p, i) =>
-      `<li><span><span class="o">${i + 1}</span><span class="n">${p.k}</span></span><span class="p">${(p.p * 100).toFixed(1)}%</span></li>`).join("");
-    $("msg").textContent = `${picks.length}장 중 한 장 이상 당첨될 추정 확률 ${(any * 100).toFixed(0)}%`;
+      `<li style="animation-delay:${i * 35}ms"><span><span class="o">${i + 1}</span><span class="n">${p.k}</span></span><span class="p">${(p.p * 100).toFixed(1)}%</span></li>`).join("");
+    $("msg").textContent = `${picks.length}장 다 넣으면 하나라도 걸릴 확률 약 ${(any * 100).toFixed(0)}%`;
     $("copy").hidden = false; $("copy").textContent = "복사";
   };
   $("copy").onclick = async () => {
-    try { await navigator.clipboard.writeText(last.join("\n")); $("copy").textContent = "복사됨"; }
+    try { await navigator.clipboard.writeText(last.join("\n")); $("copy").textContent = "복사 완료"; }
     catch (e) { $("copy").textContent = "복사 실패"; }
   };
 }
