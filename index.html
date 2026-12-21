@@ -85,6 +85,17 @@
   .result.hit .chips, .result.win .chips { margin-top: 0; }
   .result.hit .chips span, .result.win .chips span { background: transparent; border-color: #8a6a2c; color: #ffd24a; }
   .result.hit .chips small, .result.win .chips small, .result.hit .dim, .result.win .dim { color: #c9b38e; }
+  .fireworks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 11; }
+  /* 잭팟: 여러 개가 한꺼번에 당첨됐을 때 */
+  .result.jackpot { animation: jackglow 1.2s linear infinite, jackshake .5s ease-out 1; }
+  @keyframes jackglow { 0% { border-color: #ffd23a; box-shadow: 0 0 44px rgba(255, 210, 58, .8); } 25% { border-color: #ff5fb0; box-shadow: 0 0 54px rgba(255, 95, 176, .75); } 50% { border-color: #6ee06a; box-shadow: 0 0 44px rgba(110, 224, 106, .7); } 75% { border-color: #5fb8ff; box-shadow: 0 0 54px rgba(95, 184, 255, .75); } 100% { border-color: #ffd23a; box-shadow: 0 0 44px rgba(255, 210, 58, .8); } }
+  @keyframes jackshake { 0%, 100% { transform: none; } 15% { transform: translate(-6px, 2px) rotate(-.5deg); } 30% { transform: translate(6px, -2px) rotate(.5deg); } 45% { transform: translate(-4px, 1px); } 60% { transform: translate(4px, -1px); } 80% { transform: translate(-2px, 0); } }
+  .result.jackpot .led-frame { animation-duration: .22s; }
+  .result.jackpot .chips span { font-size: 1.375rem; padding: 8px 16px; border-color: #ffd23a; box-shadow: 0 0 14px rgba(255, 210, 58, .6); animation: jackchip .9s ease-in-out infinite; }
+  .result.jackpot .chips span:nth-child(2n) { animation-delay: .15s; }
+  .result.jackpot .chips span:nth-child(3n) { animation-delay: .3s; }
+  @keyframes jackchip { 0%, 100% { transform: none; } 50% { transform: translateY(-5px) scale(1.06); } }
+  .result.jackpot .dim { color: #ffd23a; font-weight: 600; font-size: .9375rem; }
   .confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 10; }
   .confetti i { position: absolute; top: -16px; width: 7px; height: 12px; animation: fall linear forwards; }
   @keyframes fall { to { transform: translateY(105vh) rotate(680deg); } }
@@ -104,9 +115,17 @@
 
   .forecast-main { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
   .left { text-align: right; padding: 8px 12px; background: #17100a; border: 1px solid #4a3620; border-radius: 10px; }
-  .left span { display: block; font-size: .75rem; color: #c9b38e; }
-  .left b { display: block; margin-top: 2px; font-size: 1.75rem; font-weight: 700; letter-spacing: .06em; line-height: 1.1; color: #ff6a3c; text-shadow: 0 0 10px rgba(255, 106, 60, .6); }
-  .left.soon b { animation: soon 1s steps(1) infinite; }
+  #leftLabel { display: block; font-size: .75rem; color: #c9b38e; }
+  .clock { display: flex; align-items: flex-start; justify-content: flex-end; gap: 6px; margin-top: 6px; font-size: 2.25rem; font-weight: 800; line-height: 1; color: #ff6a3c; text-shadow: 0 0 12px rgba(255, 106, 60, .6); }
+  .clock .unit { display: flex; flex-direction: column; align-items: center; }
+  .clock .digits { display: flex; }
+  .clock .roll { height: 1em; overflow: hidden; }
+  .clock .roll-col { display: flex; flex-direction: column; transition: transform .52s cubic-bezier(.2, .8, .2, 1); }
+  .clock .roll-col span { display: block; height: 1em; width: .62em; text-align: center; color: inherit; font-size: inherit; }
+  .clock .unit small { margin-top: 5px; font-size: .6875rem; font-weight: 500; color: #c9b38e; text-shadow: none; }
+  .clock .colon { opacity: .55; animation: colon 1s steps(1) infinite; }
+  @keyframes colon { 50% { opacity: .15; } }
+  .left.soon .digits { animation: soon 1s steps(1) infinite; }
   @keyframes soon { 50% { opacity: .35; } }
   .forecast .big.rolling { color: #fff1b0; text-shadow: 0 0 26px rgba(255, 210, 90, .9); }
 
@@ -222,7 +241,7 @@
     ol.picks .n { font-size: 1.375rem; line-height: 1.1; }
     ol.picks .p { padding: 0; font-size: .6875rem; }
   }
-  @media (prefers-reduced-motion: reduce) { ol.picks li, ol.picks li.stop, .left.soon b, .led-frame, .result.hit, .result.win { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { ol.picks li, ol.picks li.stop, .left.soon .digits, .clock .colon, .clock .roll-col, .led-frame, .result.hit, .result.win, .result.jackpot, .result.jackpot .chips span { animation: none; } }
 </style>
 </head>
 <body>
@@ -259,7 +278,7 @@
       </div>
       <div class="left" id="left" hidden>
         <span id="leftLabel">오늘 회차 마감까지</span>
-        <b id="leftTime" role="timer">--:--:--</b>
+        <div class="clock" id="leftTime" role="timer"></div>
       </div>
     </div>
   </section>
@@ -563,6 +582,11 @@ async function loadHistory(rounds) {
 function showResults(rounds, hist, store) {
   const n = rounds.length, rankIn = i => new Map(rounds[i - 1].map((k, j) => [k, j + 1]));
   const chips = (list, rank) => list.map(k => `<span>${k}<small>${fmt(rank.get(k))}번째</small></span>`).join("");
+  // 로컬에서만: 주소 끝에 #jackpot 을 붙이면 여러 개 당첨된 화면을 미리 본다 (공개 사이트에서는 동작 안 함)
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.hash === "#jackpot") {
+    const r = rounds[n - 1];
+    hist = { ...hist, [n]: { count: 45, wins: [r[44], r[311], r[776]] } };
+  }
   const box = $("result"), myNums = store[n] || [], cut = rounds[n - 1][rounds[n - 1].length - 1];
   const myWins = myNums.filter(k => rankIn(n).has(k)).sort((a, b) => a - b);
   let hitRound = 0;
@@ -579,8 +603,9 @@ function showResults(rounds, hist, store) {
     $("resultSub").textContent = `등록한 ${myNums.length}개 중 ${myWins.length}개 당첨 · 보상은 게임 이벤트 리스트에서 받으세요.`
       + (siteWins > myWins.length ? ` 이 사이트 전체로는 ${siteWins}개 당첨.` : "");
     confetti();
-    ledShow({ top: [`★ 축 ★ ${n}회차 내 번호 당첨 ★ 축 ★`, `★ ${n}회차 내 번호 당첨 ★`, `★ ${n}회차 당첨 ★`, `★ 축 당첨 ★`],
-      parts: [[`${prizeText(n)} 당첨!`, "#ff6a3c"], [myWins.map(k => `${k} (${fmt(rankIn(n).get(k))}번째)`).join("  "), "#6ee06a"], [`등록한 ${myNums.length}개 중 ${myWins.length}개 당첨`, "#ffd23a"], ["★ 축하합니다 ★", "#ff5fb0"]] });
+    if (myWins.length > 1) { box.classList.add("jackpot"); fireworks(); }
+    ledShow({ jackpot: myWins.length > 1, top: myWins.length > 1 ? [`★ 잭팟 ★ ${n}회차 내 번호 ${myWins.length}개 당첨 ★ 잭팟 ★`, `★ 잭팟 ★ ${myWins.length}개 당첨 ★ 잭팟 ★`, `★ 잭팟 ★`] : [`★ 축 ★ ${n}회차 내 번호 당첨 ★ 축 ★`, `★ ${n}회차 내 번호 당첨 ★`, `★ ${n}회차 당첨 ★`, `★ 축 당첨 ★`],
+      parts: [[`${prizeText(n)} ${myWins.length > 1 ? `× ${myWins.length} ` : ""}당첨!`, "#ff6a3c"], [myWins.map(k => `${k} (${fmt(rankIn(n).get(k))}번째)`).join("  "), "#6ee06a"], [`등록한 ${myNums.length}개 중 ${myWins.length}개 당첨`, "#ffd23a"], ["★ 축하합니다 ★", "#ff5fb0"]] });
   } else if (hitRound) {
     const h = hist[hitRound];
     box.classList.add("hit");
@@ -589,8 +614,10 @@ function showResults(rounds, hist, store) {
     $("resultHead").textContent = `여기서 뽑은 번호가 ${prizeText(hitRound)} 당첨!`;
     $("resultNums").innerHTML = chips(h.wins, rankIn(hitRound));
     $("resultSub").textContent = `${hitRound}회차 등록 ${fmt(h.count)}개 중 ${h.wins.length}개 당첨` + (lost ? " · " + lost : "");
-    ledShow({ top: [`★ 축 ★ ${hitRound}회차 당첨 번호 배출 ★ 축 ★`, `★ ${hitRound}회차 당첨 번호 배출 ★`, `★ ${hitRound}회차 당첨 배출 ★`, `★ 당첨 배출 ★`],
-      parts: [[`여기서 뽑은 번호가 ${prizeText(hitRound)} 당첨!`, "#ff6a3c"], [h.wins.map(k => `${k} (${fmt(rankIn(hitRound).get(k))}번째)`).join("  "), "#6ee06a"], [`${hitRound}회차 등록 ${fmt(h.count)}개 중 ${h.wins.length}개 당첨`, "#ffd23a"], ["★ 다음 당첨은 당신 ★", "#ff5fb0"]] });
+    const multi = h.wins.length > 1;
+    if (multi) { box.classList.add("jackpot"); fireworks(); }
+    ledShow({ jackpot: multi, top: multi ? [`★ 잭팟 ★ ${hitRound}회차 ${h.wins.length}개 동시 당첨 ★ 잭팟 ★`, `★ 잭팟 ★ ${h.wins.length}개 동시 당첨 ★ 잭팟 ★`, `★ 잭팟 ★`] : [`★ 축 ★ ${hitRound}회차 당첨 번호 배출 ★ 축 ★`, `★ ${hitRound}회차 당첨 번호 배출 ★`, `★ ${hitRound}회차 당첨 배출 ★`, `★ 당첨 배출 ★`],
+      parts: [[multi ? `여기서 뽑은 번호 ${h.wins.length}개가 ${prizeText(hitRound)}씩 당첨!` : `여기서 뽑은 번호가 ${prizeText(hitRound)} 당첨!`, "#ff6a3c"], [h.wins.map(k => `${k} (${fmt(rankIn(hitRound).get(k))}번째)`).join("  "), "#6ee06a"], [`${hitRound}회차 등록 ${fmt(h.count)}개 중 ${h.wins.length}개 당첨`, "#ffd23a"], ["★ 다음 당첨은 당신 ★", "#ff5fb0"]] });
   } else if (myNums.length) {
     $("resultTag").textContent = `${n}회차 결과`;
     $("resultHead").textContent = `등록한 ${myNums.length}개 중 당첨은 없었어요`;
@@ -658,9 +685,10 @@ function ledBoard(msg) {
     ctx.drawImage(off, 0, 0);
     ctx.shadowBlur = pitch * 1.3;
     // 윗줄: 색이 옆으로 흘러가고, 6초마다 몇 번 번쩍인다
-    const cycle = f % 176, flashOff = !still && cycle < 30 && cycle % 10 >= 5;
+    const jp = !!msg.jackpot && !still;
+    const cycle = f % (jp ? 88 : 176), flashOff = !still && cycle < 30 && cycle % 10 >= 5;
     if (!flashOff) for (let c = 0; c < top.total && c + topX < cols; c++) {
-      const color = still ? "#ffd23a" : `hsl(${(c * 5 - f * 9) % 360 + 360}, 100%, 60%)`;
+      const color = still ? "#ffd23a" : `hsl(${(c * 5 - f * (jp ? 20 : 9)) % 360 + 360}, 100%, 60%)`;
       ctx.fillStyle = color; ctx.shadowColor = color; ctx.beginPath();
       for (let r = 0; r < TOP; r++) if (top.on(c, r)) dot(c + topX, r + PAD);
       ctx.fill();
@@ -680,8 +708,16 @@ function ledBoard(msg) {
     // 반짝이: 아무 점이나 몇 개 하얗게 튄다
     if (!still) {
       ctx.fillStyle = "#fff"; ctx.shadowColor = "#fff"; ctx.beginPath();
-      for (let i = 0; i < 5; i++) dot(Math.floor(Math.random() * cols), Math.floor(Math.random() * all));
+      for (let i = 0; i < (jp ? 28 : 5); i++) dot(Math.floor(Math.random() * cols), Math.floor(Math.random() * all));
       ctx.fill();
+      if (jp) {   // 잭팟: 빛줄기가 판을 가로질러 훑고 지나간다
+        const x = (f * 5) % (cols + 40) - 20;
+        [["#fff6c2", 0], ["#ffd23a", 1], ["#ff8a3c", 2], ["#ff5fb0", 3]].forEach(([color, d]) => {
+          ctx.fillStyle = color; ctx.shadowColor = color; ctx.beginPath();
+          for (let r = 0; r < all; r++) { const c = x - d - Math.round(Math.abs(r - all / 2) / 3); if (c >= 0 && c < cols) dot(c, r); }
+          ctx.fill();
+        });
+      }
     }
     ctx.shadowBlur = 0;
   }
@@ -693,6 +729,39 @@ let ledResize = 0;
 addEventListener("resize", () => { clearTimeout(ledResize); ledResize = setTimeout(() => { if (LED.msg && !$("result").hidden) ledBoard(LED.msg); }, 200); });
 function ledShow(msg) { (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => ledBoard(msg)); }
 
+// 잭팟 불꽃놀이: 화면 위쪽에서 9초 동안 터진다 (움직임 줄이기 설정이면 생략)
+function fireworks() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.querySelector(".fireworks")) return;
+  const cv = document.createElement("canvas"), ctx = cv.getContext("2d");
+  cv.className = "fireworks"; cv.setAttribute("aria-hidden", "true");
+  document.body.appendChild(cv);
+  const fit = () => { cv.width = innerWidth; cv.height = innerHeight; };
+  fit(); addEventListener("resize", fit);
+  let parts = [], last = 0; const t0 = performance.now();
+  const burst = () => {
+    const x = innerWidth * (.12 + Math.random() * .76), y = innerHeight * (.1 + Math.random() * .45), hue = Math.random() * 360, n = 46 + Math.floor(Math.random() * 30);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.2832, v = 2 + Math.random() * 6;
+      parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, hue: hue + Math.random() * 40 - 20, coin: Math.random() < .18 });
+    }
+  };
+  const step = now => {
+    const t = now - t0;
+    if (t < 8200 && now - last > 280) { burst(); if (Math.random() < .5) burst(); last = now; }
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.globalCompositeOperation = "lighter";
+    parts = parts.filter(p => p.life > 0);
+    for (const p of parts) {
+      p.x += p.vx; p.y += p.vy; p.vy += .09; p.vx *= .985; p.vy *= .985; p.life -= .012;
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.coin ? "#ffd23a" : `hsl(${p.hue}, 100%, 62%)`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.coin ? 4.5 : 2.4, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (t < 8200 || parts.length) requestAnimationFrame(step); else { removeEventListener("resize", fit); cv.remove(); }
+  };
+  requestAnimationFrame(step);
+}
 function confetti() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.querySelector(".confetti")) return;
   const wrap = document.createElement("div"), colors = ["#FFD84A", "#F5A21A", "#FF6B6B", "#7ED957"];
@@ -709,12 +778,18 @@ function confetti() {
 // 오늘 회차 마감(한국 시간 자정)까지 남은 시간을 1초마다 갱신한다
 const EVENT_END = Date.UTC(2027, 0, 21) - 9 * 36e5;   // 1월 20일 23:59:59 KST 다음 순간
 function countdown() {
-  const box = $("left"), pad = n => String(n).padStart(2, "0");
+  const box = $("left"), clock = $("leftTime"), pad = n => String(n).padStart(2, "0");
+  // 숫자 하나하나가 0~9 띠를 위아래로 굴려서 바뀐다
+  const strip = "<span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>";
+  clock.innerHTML = ["시간", "분", "초"].map((name, i) => (i ? `<span class="colon" aria-hidden="true">:</span>` : "")
+    + `<div class="unit" aria-hidden="true"><div class="digits"><div class="roll"><div class="roll-col">${strip}</div></div><div class="roll"><div class="roll-col">${strip}</div></div></div><small>${name}</small></div>`).join("");
+  const cols = [...clock.querySelectorAll(".roll-col")];
+  const show = text => { [...text.replace(/:/g, "")].forEach((d, i) => { cols[i].style.transform = `translateY(-${d * 10}%)`; }); clock.setAttribute("aria-label", text); };
   const tick = () => {
     const now = Date.now();
-    if (now >= EVENT_END) { $("leftLabel").textContent = "이벤트가 끝났어요"; $("leftTime").textContent = "00:00:00"; box.classList.remove("soon"); return; }
+    if (now >= EVENT_END) { $("leftLabel").textContent = "이벤트가 끝났어요"; show("00:00:00"); box.classList.remove("soon"); return; }
     const left = Math.max(0, Math.ceil((864e5 - (now + 9 * 36e5) % 864e5) / 1000) - 1);   // 23:59:59에 0
-    $("leftTime").textContent = `${pad(Math.floor(left / 3600))}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`;
+    show(`${pad(Math.floor(left / 3600))}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`);
     box.classList.toggle("soon", left < 600);
   };
   box.hidden = false; tick(); setInterval(tick, 1000);
