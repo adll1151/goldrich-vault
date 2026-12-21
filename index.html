@@ -48,11 +48,10 @@
   .result .chips:empty { margin: 0; }
   .result .chips span { padding: 5px 10px; border: 1px solid #6A5B3A; border-radius: 4px; font-size: 1rem; font-weight: 600; letter-spacing: .03em; color: var(--gold); }
   .result .chips small { margin-left: 6px; font-size: .75rem; font-weight: 500; letter-spacing: 0; color: var(--dim); }
-  .prize-icon { display: block; width: 52px; height: 52px; margin: 14px auto 0; }
+  .prize-icon { display: block; width: 64px; height: 64px; margin: 14px auto 0; }
   .prize-icon:empty { display: none; }
-  .prize-icon svg { width: 100%; height: 100%; }
-  td .ico { display: inline-block; width: 20px; height: 20px; margin-right: 6px; vertical-align: -4px; }
-  td .ico svg { width: 100%; height: 100%; }
+  .prize-icon img, td .ico img { display: block; width: 100%; height: 100%; border-radius: 6px; image-rendering: pixelated; }
+  td .ico { display: inline-block; width: 26px; height: 26px; margin-right: 8px; vertical-align: -7px; }
   .result .dim { margin-top: 10px; }
   .result .dim:empty { margin: 0; }
   .result.hit, .result.win { position: relative; padding: 24px 18px 20px; text-align: center; border: 2px solid var(--gold);
@@ -248,7 +247,7 @@
     <div class="axis" id="axis"></div>
   </section>
 
-  <footer>넥슨·메이플스토리와 무관한 팬메이드 사이트입니다. 재미로만 봐주세요.</footer>
+  <footer>넥슨·메이플스토리와 무관한 팬메이드 사이트입니다. 재미로만 봐주세요. 아이템 아이콘의 저작권은 넥슨에 있습니다.</footer>
 </main>
 
 <script>
@@ -455,18 +454,11 @@ function render(rounds, m) {
 // 회차별 경품(요일마다 같은 순서로 돌아온다). 1회차 = 12/17(목)
 const PRIZES = ["몽땅따의 황금 열쇠", "솔 에르다/조각 선택권", "상급 EXP 교환권", "카르마 심연의 환생의 불꽃", "카르마 블랙 큐브", "스페셜 명예의 훈장", "카르마 화이트 에디셔널 큐브"];
 const prizeOf = n => PRIZES[(n - 1) % 7];
-// 경품 아이콘(직접 그린 그림): 열쇠, 에르다 조각, EXP 교환권, 불꽃, 검은 큐브, 훈장, 흰 큐브
-const cube = (top, left, right, edge) => `<path d="M12 2 21 7 12 12 3 7Z" fill="${top}"/><path d="M3 7 12 12V22L3 17Z" fill="${left}"/><path d="M21 7 12 12V22L21 17Z" fill="${right}"/><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22" fill="none" stroke="${edge}" stroke-width="1" stroke-linejoin="round"/>`;
-const ICONS = [
-  `<circle cx="8" cy="8" r="5" fill="none" stroke="#E6CB8C" stroke-width="2.4"/><path d="M11.6 11.6 21 21M16.5 16.5l2.6-2.6M19 19l2.2-2.2" fill="none" stroke="#C9A45C" stroke-width="2.4" stroke-linecap="round"/>`,
-  `<path d="M12 2 19 9 12 22 5 9Z" fill="#7FB4DC"/><path d="M12 2 19 9H5Z" fill="#B9DCF2"/><path d="M12 9V22L19 9Z" fill="#4F8CBB"/><path d="M12 2 19 9 12 22 5 9Z" fill="none" stroke="#DCEFFB" stroke-width=".8" stroke-linejoin="round"/>`,
-  `<path d="M2 7h20v3.2a1.8 1.8 0 0 0 0 3.6V17H2v-3.200a1.8 1.8 0 0 0 0-3.600Z" fill="#C9A45C"/><text x="12" y="14.6" text-anchor="middle" font-size="6.6" font-weight="800" font-family="Arial, sans-serif" fill="#1C1A17">EXP</text>`,
-  `<path d="M12 2c1 3.600 5.500 5.600 5.500 11.200A5.600 5.600 0 0 1 12 22a5.600 5.600 0 0 1-5.500-8.800c.4 1.600 1.300 2.300 2.300 2.600C8.200 11.800 10.600 8 12 2Z" fill="#8E6AD6"/><path d="M12 12.500c.6 1.800 2.400 2.700 2.400 5.200A2.500 2.500 0 0 1 12 20.200a2.500 2.500 0 0 1-2.400-2.500c0-2 1.700-2.900 2.400-5.200Z" fill="#D9C6FF"/>`,
-  cube("#6A6155", "#2B2824", "#454038", "#C9A45C"),
-  `<path d="M7 2h4l1 6H8.500ZM13 2h4l-1.500 6H12Z" fill="#B5524B"/><circle cx="12" cy="15" r="6.500" fill="#C9A45C"/><circle cx="12" cy="15" r="4.300" fill="none" stroke="#1C1A17" stroke-width=".9" opacity=".55"/><path d="M12 11.800l1 2.100 2.300.3-1.700 1.600.4 2.300-2-1.100-2 1.100.4-2.300-1.700-1.600 2.300-.3Z" fill="#1C1A17" opacity=".7"/>`,
-  cube("#FFFFFF", "#CFC8BC", "#E6E0D6", "#8F7A4A"),
-];
-const iconOf = n => `<svg viewBox="0 0 24 24" role="img" aria-label="${prizeOf(n)}">${ICONS[(n - 1) % 7]}</svg>`;
+// 경품 수량과 아이콘(공식 이벤트 공지 기준)
+const PRIZE_QTY = [1, 15, 9999, 100, 60, 500, 30];
+const ICON_FILES = ["key", "erda", "exp", "flame", "black", "medal", "white"];
+const prizeText = n => `${prizeOf(n)} ${fmt(PRIZE_QTY[(n - 1) % 7])}개`;
+const iconOf = n => `<img src="icons/${ICON_FILES[(n - 1) % 7]}.png" width="78" height="78" alt="">`;
 const FIRST_REG = 4;                               // 번호 등록을 받기 시작한 회차
 
 // 결과가 나온 회차마다 '여기서 등록된 번호' 중 당첨된 것을 찾는다. 끝난 회차는 안 바뀌므로 이 기기에 기억해 둔다.
@@ -502,7 +494,7 @@ function showResults(rounds, hist, store) {
     const siteWins = hist[n] ? hist[n].wins.length : 0;
     box.classList.add("win");
     $("resultTag").textContent = `축 당첨 · ${n}회차`;
-    $("resultHead").textContent = `${prizeOf(n)} 당첨!`;
+    $("resultHead").textContent = `${prizeText(n)} 당첨!`;
     $("resultNums").innerHTML = chips(myWins, rankIn(n));
     $("resultSub").textContent = `등록한 ${myNums.length}개 중 ${myWins.length}개 당첨 · 보상은 게임 이벤트 리스트에서 받으세요.`
       + (siteWins > myWins.length ? ` 이 사이트 전체로는 ${siteWins}개 당첨.` : "");
@@ -512,7 +504,7 @@ function showResults(rounds, hist, store) {
     box.classList.add("hit");
     $("resultIcon").innerHTML = iconOf(hitRound);
     $("resultTag").textContent = `축 · ${hitRound}회차 당첨 번호 배출`;
-    $("resultHead").textContent = `여기서 뽑은 번호가 ${prizeOf(hitRound)}에 당첨!`;
+    $("resultHead").textContent = `여기서 뽑은 번호가 ${prizeText(hitRound)} 당첨!`;
     $("resultNums").innerHTML = chips(h.wins, rankIn(hitRound));
     $("resultSub").textContent = `${hitRound}회차 등록 ${fmt(h.count)}개 중 ${h.wins.length}개 당첨` + (lost ? " · " + lost : "");
   } else if (myNums.length) {
@@ -531,7 +523,7 @@ function showHall(rounds, hist, store) {
     const h = hist[n]; if (!h) continue;
     count += h.count; wins += h.wins.length;
     const r = rounds[n - 1], mine = new Set(store[n] || []);
-    for (const k of h.wins) rows.push(`<tr><td>${n}회차</td><td>${k} · ${fmt(r.indexOf(k) + 1)}번째${mine.has(k) ? " · 내 번호" : ""}</td><td><span class="ico">${iconOf(n)}</span>${prizeOf(n)}</td></tr>`);
+    for (const k of h.wins) rows.push(`<tr><td>${n}회차</td><td>${k} · ${fmt(r.indexOf(k) + 1)}번째${mine.has(k) ? " · 내 번호" : ""}</td><td><span class="ico">${iconOf(n)}</span>${prizeText(n)}</td></tr>`);
   }
   $("hall").hidden = !wins;
   $("hallSum").textContent = `지금까지 당첨 ${fmt(wins)}개 · 등록 ${fmt(count)}개`;
