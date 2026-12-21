@@ -74,6 +74,25 @@
   .result.hit .result-tag, .result.win .result-tag { color: var(--gold); }
   .result.hit .result-head, .result.win .result-head { font-size: 1.25rem; }
   .result.hit .chips span, .result.win .chips span { border-color: var(--gold-border); color: var(--gold); background: var(--card); }
+  /* 당첨 전광판 */
+  .led-frame { display: none; }
+  .result.hit, .result.win { background: #1c130b; border: 2px solid #d9a441; color: #fff3d6; }
+  .result.hit > .led-frame.led-frame, .result.win > .led-frame.led-frame { display: block; grid-column: 1 / -1; position: relative; margin-bottom: 16px; padding: 14px 0; background: #2a1c10; border-radius: 8px; }
+  .result.hit > .led-frame.led-frame, .result.win > .led-frame.led-frame { grid-row: 1; }
+  .result.hit .prize-icon.prize-icon, .result.win .prize-icon.prize-icon { grid-row: 2 / span 3; }
+  .led-frame::before, .led-frame::after { content: ""; position: absolute; left: 8px; right: 8px; height: 10px;
+    background: radial-gradient(circle, #fff6c2 2.4px, rgba(255, 214, 90, .55) 3.2px, transparent 5px) 0 0 / 36px 10px repeat-x, radial-gradient(circle, #7a4f1a 2.4px, transparent 3.2px) 0 0 / 12px 10px repeat-x;
+    animation: bulbs .45s steps(3) infinite; }
+  .led-frame::before { top: 2px; }
+  .led-frame::after { bottom: 2px; animation-direction: reverse; }
+  @keyframes bulbs { to { background-position: 36px 0, 0 0; } }
+  .result.hit, .result.win { animation: boardglow 1.6s ease-in-out infinite; }
+  @keyframes boardglow { 0%, 100% { box-shadow: 0 0 0 rgba(255, 196, 60, 0); } 50% { box-shadow: 0 0 22px rgba(255, 196, 60, .55); } }
+  #led { display: block; width: 100%; height: 100px; background: #0d0906; }
+  .result.hit .result-tag, .result.win .result-tag, .result.hit .result-head, .result.win .result-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .result.hit .chips, .result.win .chips { margin-top: 0; }
+  .result.hit .chips span, .result.win .chips span { background: transparent; border-color: #8a6a2c; color: #ffd24a; }
+  .result.hit .chips small, .result.win .chips small, .result.hit .dim, .result.win .dim { color: #c9b38e; }
   .confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 10; }
   .confetti i { position: absolute; top: -16px; width: 7px; height: 12px; animation: fall linear forwards; }
   @keyframes fall { to { transform: translateY(105vh) rotate(680deg); } }
@@ -164,6 +183,7 @@
     section { padding: 16px; }
     .result.hit, .result.win { grid-template-columns: 44px 1fr; column-gap: 12px; }
     .result.hit .prize-icon, .result.win .prize-icon { width: 44px; height: 44px; }
+    #led { height: 84px; }
     ol.picks { grid-template-columns: 1fr 1fr; gap: 6px; }
     ol.picks li { grid-template-columns: 26px 1fr auto; height: 44px; }
     ol.picks .n { font-size: 1.0625rem; letter-spacing: 0; }
@@ -175,7 +195,7 @@
     table.keep td:last-child { white-space: normal; word-break: keep-all; }
     table.keep td .ico { width: 20px; height: 20px; margin-right: 5px; vertical-align: -5px; }
   }
-  @media (prefers-reduced-motion: reduce) { ol.picks li { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { ol.picks li, .led-frame::before, .led-frame::after, .result.hit, .result.win { animation: none; } }
 </style>
 </head>
 <body>
@@ -190,6 +210,7 @@
   <div id="stale" class="notice" hidden></div>
 
   <section id="result" class="result" hidden>
+    <div class="led-frame" aria-hidden="true"><canvas id="led"></canvas></div>
     <p class="result-tag" id="resultTag"></p>
     <div class="prize-icon" id="resultIcon" aria-hidden="true"></div>
     <p class="result-head" id="resultHead"></p>
@@ -505,7 +526,7 @@ function showResults(rounds, hist, store) {
   let hitRound = 0;
   for (let i = n; i >= FIRST_REG; i--) if (hist[i] && hist[i].wins.length) { hitRound = i; break; }
   const lost = myNums.length && !myWins.length ? `${n}회차에 등록한 내 번호 ${myNums.length}개는 아쉽게 안 됐어요 (커트라인 ${fmt(cut)}).` : "";
-  box.className = "result"; $("resultIcon").innerHTML = "";
+  box.className = "result"; $("resultIcon").innerHTML = ""; clearInterval(LED.timer); LED.msg = null;
   if (myWins.length) {
     $("resultIcon").innerHTML = iconOf(n);
     const siteWins = hist[n] ? hist[n].wins.length : 0;
@@ -516,6 +537,8 @@ function showResults(rounds, hist, store) {
     $("resultSub").textContent = `등록한 ${myNums.length}개 중 ${myWins.length}개 당첨 · 보상은 게임 이벤트 리스트에서 받으세요.`
       + (siteWins > myWins.length ? ` 이 사이트 전체로는 ${siteWins}개 당첨.` : "");
     confetti();
+    ledShow({ top: [`★ 축 ★ ${n}회차 내 번호 당첨 ★ 축 ★`, `★ ${n}회차 내 번호 당첨 ★`, `★ ${n}회차 당첨 ★`, `★ 축 당첨 ★`],
+      parts: [[`${prizeText(n)} 당첨!`, "#ff6a3c"], [myWins.map(k => `${k} (${fmt(rankIn(n).get(k))}번째)`).join("  "), "#6ee06a"], [`등록한 ${myNums.length}개 중 ${myWins.length}개 당첨`, "#ffd23a"], ["★ 축하합니다 ★", "#ff5fb0"]] });
   } else if (hitRound) {
     const h = hist[hitRound];
     box.classList.add("hit");
@@ -524,6 +547,8 @@ function showResults(rounds, hist, store) {
     $("resultHead").textContent = `여기서 뽑은 번호가 ${prizeText(hitRound)} 당첨!`;
     $("resultNums").innerHTML = chips(h.wins, rankIn(hitRound));
     $("resultSub").textContent = `${hitRound}회차 등록 ${fmt(h.count)}개 중 ${h.wins.length}개 당첨` + (lost ? " · " + lost : "");
+    ledShow({ top: [`★ 축 ★ ${hitRound}회차 당첨 번호 배출 ★ 축 ★`, `★ ${hitRound}회차 당첨 번호 배출 ★`, `★ ${hitRound}회차 당첨 배출 ★`, `★ 당첨 배출 ★`],
+      parts: [[`여기서 뽑은 번호가 ${prizeText(hitRound)} 당첨!`, "#ff6a3c"], [h.wins.map(k => `${k} (${fmt(rankIn(hitRound).get(k))}번째)`).join("  "), "#6ee06a"], [`${hitRound}회차 등록 ${fmt(h.count)}개 중 ${h.wins.length}개 당첨`, "#ffd23a"], ["★ 다음 당첨은 당신 ★", "#ff5fb0"]] });
   } else if (myNums.length) {
     $("resultTag").textContent = `${n}회차 결과`;
     $("resultHead").textContent = `등록한 ${myNums.length}개 중 당첨은 없었어요`;
@@ -546,6 +571,85 @@ function showHall(rounds, hist, store) {
   $("hallSum").textContent = `지금까지 당첨 ${fmt(wins)}개 · 등록 ${fmt(count)}개`;
   $("hallRows").innerHTML = rows.join("");
 }
+// 전광판: 윗줄은 무지개색으로 번쩍이는 축하 문구, 아랫줄은 오른쪽에서 왼쪽으로 흐르는 소식.
+// msg = { top: [긴 문구, 짧은 문구], parts: [[글, 색], ...] }
+const LED = { timer: 0, msg: null, TOP: 12, GAP: 3, BOT: 13, PAD: 2 };
+function ledBitmap(parts, rows, gap) {   // 글자를 한 점 = 1픽셀로 그려 켜질 점을 정한다
+  const tmp = document.createElement("canvas"), t = tmp.getContext("2d");
+  const face = `500 ${rows - 1}px ${getComputedStyle(document.body).fontFamily}`;
+  t.font = face;
+  const widths = parts.map(([text]) => Math.ceil(t.measureText(text).width));
+  const total = Math.max(1, widths.reduce((a, w) => a + w + gap, 0));
+  tmp.width = total; tmp.height = rows;
+  t.font = face; t.textBaseline = "middle"; t.fillStyle = "#fff";
+  const colorAt = new Uint8Array(total);
+  let x = 0;
+  parts.forEach(([text], i) => { t.fillText(text, x, rows / 2 + 1); colorAt.fill(i, x, x + widths[i] + gap); x += widths[i] + gap; });
+  const alpha = t.getImageData(0, 0, total, rows).data;
+  return { total, colorAt, on: (c, r) => alpha[(r * total + c) * 4 + 3] > 120 };
+}
+function ledBoard(msg) {
+  LED.msg = msg;
+  const cv = $("led"), ctx = cv.getContext("2d");
+  const { TOP, GAP, BOT, PAD } = LED, all = PAD + TOP + GAP + BOT + PAD;
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w) return;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const pitch = cv.height / all, cols = Math.ceil(cv.width / pitch), rad = pitch * .38;
+  const dot = (c, r) => { const px = (c + .5) * pitch, py = (r + .5) * pitch; ctx.moveTo(px + rad, py); ctx.arc(px, py, rad, 0, 6.2832); };
+  // 윗줄은 판에 들어가는 문구 중 가장 긴 것을 가운데에 놓는다
+  let top = null;
+  for (const text of msg.top) { top = ledBitmap([[text]], TOP, 0); if (top.total <= cols - 4) break; }
+  const topX = Math.max(0, Math.floor((cols - top.total) / 2));
+  const bot = ledBitmap(msg.parts, BOT, BOT);
+  // 꺼진 점은 미리 그려 둔다
+  const off = document.createElement("canvas"); off.width = cv.width; off.height = cv.height;
+  const o = off.getContext("2d");
+  o.fillStyle = "#0d0906"; o.fillRect(0, 0, off.width, off.height);
+  o.fillStyle = "#2c1e10"; o.beginPath();
+  for (let c = 0; c < cols; c++) for (let r = 0; r < all; r++) { const px = (c + .5) * pitch, py = (r + .5) * pitch; o.moveTo(px + rad, py); o.arc(px, py, rad, 0, 6.2832); }
+  o.fill();
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let shift = still ? 0 : -cols, f = 0;
+  function draw() {
+    ctx.drawImage(off, 0, 0);
+    ctx.shadowBlur = pitch * 1.3;
+    // 윗줄: 색이 옆으로 흘러가고, 6초마다 몇 번 번쩍인다
+    const cycle = f % 176, flashOff = !still && cycle < 30 && cycle % 10 >= 5;
+    if (!flashOff) for (let c = 0; c < top.total && c + topX < cols; c++) {
+      const color = still ? "#ffd23a" : `hsl(${(c * 5 - f * 9) % 360 + 360}, 100%, 60%)`;
+      ctx.fillStyle = color; ctx.shadowColor = color; ctx.beginPath();
+      for (let r = 0; r < TOP; r++) if (top.on(c, r)) dot(c + topX, r + PAD);
+      ctx.fill();
+    }
+    // 아랫줄: 한 칸씩 밀려 나간다
+    msg.parts.forEach(([, color], i) => {
+      ctx.fillStyle = color; ctx.shadowColor = color; ctx.beginPath();
+      for (let c = 0; c < cols; c++) {
+        const src = c + shift;
+        if (src < 0) continue;
+        const k = src % bot.total;
+        if (bot.colorAt[k] !== i) continue;
+        for (let r = 0; r < BOT; r++) if (bot.on(k, r)) dot(c, r + PAD + TOP + GAP);
+      }
+      ctx.fill();
+    });
+    // 반짝이: 아무 점이나 몇 개 하얗게 튄다
+    if (!still) {
+      ctx.fillStyle = "#fff"; ctx.shadowColor = "#fff"; ctx.beginPath();
+      for (let i = 0; i < 5; i++) dot(Math.floor(Math.random() * cols), Math.floor(Math.random() * all));
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+  }
+  clearInterval(LED.timer);
+  draw();
+  if (!still) LED.timer = setInterval(() => { if (!document.hidden) { f++; shift++; if (shift >= bot.total) shift -= bot.total; draw(); } }, 34);
+}
+let ledResize = 0;
+addEventListener("resize", () => { clearTimeout(ledResize); ledResize = setTimeout(() => { if (LED.msg && !$("result").hidden) ledBoard(LED.msg); }, 200); });
+function ledShow(msg) { (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => ledBoard(msg)); }
+
 function confetti() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.querySelector(".confetti")) return;
   const wrap = document.createElement("div"), colors = ["#FFD84A", "#F5A21A", "#FF6B6B", "#7ED957"];
