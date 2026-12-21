@@ -55,6 +55,15 @@
   #copy:hover { color: var(--text); border-color: var(--faint); }
   select:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
+  .crowd { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .crowd > span { font-size: .875rem; color: var(--dim); }
+  .seg { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .seg button { height: 38px; padding: 0 14px; border: 0; border-radius: 0; background: var(--bg); color: var(--dim); font-size: .875rem; }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--gold); color: #1C1A17; font-weight: 700; }
+  .seg button:focus-visible { outline-offset: -2px; }
+
   ol.picks { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: 8px; }
   ol.picks:empty { margin: 0; }
   ol.picks li { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; height: 50px;
@@ -107,6 +116,7 @@
     section { margin-top: 32px; }
     .draw { padding: 16px; margin-left: -4px; margin-right: -4px; }
     ol.picks { grid-template-columns: 1fr 1fr; gap: 6px; }
+    .seg button { padding: 0 11px; }
     ol.picks li { grid-template-columns: 28px 1fr auto; height: 46px; }
     ol.picks .n { padding-left: 10px; font-size: 1.0625rem; letter-spacing: .01em; }
     ol.picks .p { padding-right: 8px; font-size: .6875rem; }
@@ -137,6 +147,10 @@
 
   <section class="draw">
     <h2>번호 뽑기</h2>
+    <div class="crowd">
+      <span id="crowdLabel">오늘 참가자</span>
+      <div class="seg" id="crowd" role="group" aria-labelledby="crowdLabel"></div>
+    </div>
     <div class="controls">
       <label for="count">티켓 수</label>
       <select id="count"></select>
@@ -379,14 +393,15 @@ function render(rounds, m) {
 async function main() {
   const sel = $("count");
   for (let i = 1; i <= 15; i++) sel.add(new Option(i + "장", i, i === 15, i === 15));
-  let rounds, m, kappa = 1;
+  let rounds, m, kappa = 1, baseCrowd = 1;
   try {
     const res = await fetch("records.txt?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) throw new Error(res.status);
     const rec = parse(await res.text());
     rounds = rec.rounds;
     if (!rounds.length) throw new Error("empty");
-    m = model(rounds, rec.crowd[rounds.length + 1] || 1);
+    baseCrowd = rec.crowd[rounds.length + 1] || 1;
+    m = model(rounds, baseCrowd);
     kappa = calibrate(rounds, rec.crowd);
   } catch (e) {
     $("roundTitle").textContent = "기록을 못 불러왔어요";
@@ -414,6 +429,25 @@ async function main() {
 
   const btn = $("draw"), reg = $("reg"); btn.disabled = false;
   let last = [];
+  // 오늘 참가자 예상: 고르면 커트라인과 번호를 다시 계산한다. 기본값은 기록 파일의 참가보정에 가장 가까운 단계
+  const levels = [["적음", 0.85], ["평소", 1], ["많음", 1.2], ["아주 많음", 1.4]];
+  let cur = 0;
+  levels.forEach((l, i) => { if (Math.abs(Math.log(l[1] / baseCrowd)) < Math.abs(Math.log(levels[cur][1] / baseCrowd))) cur = i; });
+  levels[cur][1] = baseCrowd;
+  const seg = $("crowd");
+  seg.innerHTML = levels.map((l, i) => `<button type="button" data-i="${i}" aria-pressed="${i === cur}">${l[0]}</button>`).join("");
+  seg.onclick = e => {
+    const b = e.target.closest("button"); if (!b || +b.dataset.i === cur) return;
+    cur = +b.dataset.i;
+    seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    m = model(rounds, levels[cur][1]);
+    $("median").textContent = fmt(m.median);
+    $("range").textContent = `${fmt(m.lo)} – ${fmt(m.hi)} 사이로 보는 중 · ${rounds.length}회차까지 반영`;
+    if (last.length && !reg.disabled) {           // 아직 등록 안 한 번호는 예전 기준이라 지운다
+      last = []; $("picks").innerHTML = ""; $("copy").hidden = true; reg.hidden = true;
+      $("msg").textContent = "참가자 예상이 바뀌었어요. 번호를 다시 뽑아 주세요.";
+    }
+  };
   btn.onclick = () => {
     const { picks, any } = draw(m, +sel.value, taken);
     last = picks.map(p => p.k);
