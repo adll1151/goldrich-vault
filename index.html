@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>황금 금고 번호 추천기</title>
-<meta name="description" content="메이플스토리 골드리치의 비밀금고 황금 금고 번호 추천기 (팬메이드)">
+<meta name="description" content="5회차 당첨 번호 배출! 지난 당첨 번호를 보고 오늘 넣을 번호를 뽑아주는 팬메이드 추천기">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://adll1151.github.io/goldrich-vault/">
+<meta property="og:title" content="황금 금고 번호 추천기 · 5회차 당첨 번호 배출">
+<meta property="og:description" content="메이플스토리 골드리치의 비밀금고, 오늘 넣을 번호를 뽑아보세요. 등록한 번호는 다른 사람과 안 겹쳐요.">
+<meta property="og:image" content="https://adll1151.github.io/goldrich-vault/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -32,7 +40,7 @@
 
   .notice { margin-top: 20px; padding: 10px 14px; border-left: 2px solid var(--gold); background: var(--surface); font-size: .875rem; }
 
-  /* 지난 회차 결과 · 당첨 축하 */
+  /* 당첨 현수막 · 지난 회차 결과 */
   .result { margin-top: 20px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
   .result-tag { font-size: .75rem; font-weight: 600; letter-spacing: .08em; color: var(--dim); }
   .result-head { margin-top: 4px; font-size: 1.0625rem; font-weight: 700; letter-spacing: -.01em; }
@@ -41,13 +49,16 @@
   .result .chips span { padding: 5px 10px; border: 1px solid #6A5B3A; border-radius: 4px; font-size: 1rem; font-weight: 600; letter-spacing: .03em; color: var(--gold); }
   .result .chips small { margin-left: 6px; font-size: .75rem; font-weight: 500; letter-spacing: 0; color: var(--dim); }
   .result .dim { margin-top: 10px; }
-  .result.hit { border-color: var(--gold); }
-  .result.hit .result-tag { color: var(--gold); }
-  .result.win { border: 2px solid var(--gold); background: linear-gradient(180deg, rgba(201, 164, 92, .16), rgba(201, 164, 92, .04)); text-align: center; padding: 22px 18px; }
-  .result.win .result-tag { display: inline-block; padding: 4px 12px; background: var(--gold); color: #1C1A17; border-radius: 3px; font-size: .8125rem; letter-spacing: .2em; }
-  .result.win .result-head { margin-top: 12px; font-size: 1.5rem; color: var(--gold); }
-  .result.win .chips { justify-content: center; }
-  .result.win .chips span { font-size: 1.25rem; padding: 7px 14px; background: var(--bg); }
+  .result .dim:empty { margin: 0; }
+  .result.hit, .result.win { position: relative; padding: 24px 18px 20px; text-align: center; border: 2px solid var(--gold);
+    background: linear-gradient(180deg, rgba(201, 164, 92, .18), rgba(201, 164, 92, .04)); }
+  .result.hit::before, .result.win::before { content: ""; position: absolute; inset: 4px; border: 1px dashed rgba(201, 164, 92, .45); border-radius: 4px; pointer-events: none; }
+  .result.hit .result-tag, .result.win .result-tag { display: inline-block; padding: 5px 14px; background: var(--gold); color: #1C1A17; border-radius: 3px; font-size: .8125rem; font-weight: 800; letter-spacing: .22em; text-indent: .22em; }
+  .result.hit .result-head, .result.win .result-head { margin-top: 12px; font-size: clamp(1.25rem, 5.4vw, 1.625rem); color: var(--gold); line-height: 1.3; }
+  .result.hit .chips, .result.win .chips { justify-content: center; }
+  .result.hit .chips span, .result.win .chips span { font-size: 1.25rem; padding: 7px 14px; background: var(--bg); }
+  .result.win { animation: glow 1.8s ease-in-out 3; }
+  @keyframes glow { 50% { box-shadow: 0 0 28px rgba(201, 164, 92, .45); } }
   .confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 10; }
   .confetti i { position: absolute; top: -16px; width: 7px; height: 12px; animation: fall linear forwards; }
   @keyframes fall { to { transform: translateY(105vh) rotate(680deg); } }
@@ -144,9 +155,9 @@
     ol.picks .p { padding-right: 8px; font-size: .6875rem; }
     ol.picks li.done .p::before { content: "✓ "; }
     select { flex-basis: 84px; }
-    th:nth-child(2), td:nth-child(2) { display: none; }
+    table:not(.keep) th:nth-child(2), table:not(.keep) td:nth-child(2) { display: none; }
   }
-  @media (prefers-reduced-motion: reduce) { ol.picks li { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { ol.picks li, .result.win { animation: none; } }
 </style>
 </head>
 <body>
@@ -201,6 +212,17 @@
     <h2 id="mineTitle">내가 등록한 번호</h2>
     <div class="mine" id="mine"></div>
     <p class="dim">이 기기에만 저장돼요. 게임에 넣을 때 보고 쓰세요.</p>
+  </section>
+
+  <section id="hall" hidden>
+    <div class="chart-head">
+      <h2>명예의 전당</h2>
+      <span class="dim" id="hallSum"></span>
+    </div>
+    <table class="keep">
+      <thead><tr><th>회차</th><th>당첨 번호</th><th>경품</th></tr></thead>
+      <tbody id="hallRows"></tbody>
+    </table>
   </section>
 
   <section>
@@ -424,34 +446,76 @@ function render(rounds, m) {
   }
 }
 
-// 지난 회차 결과: 여기서 등록된 번호 중 당첨된 게 있으면 알리고, 내 번호가 당첨이면 축하한다
-function showResults(n, r, siteNums, myNums) {
-  const rank = new Map(r.map((k, i) => [k, i + 1])), cut = r[r.length - 1], asc = (a, b) => a - b;
-  const siteWins = siteNums.filter(k => rank.has(k)).sort(asc), myWins = myNums.filter(k => rank.has(k)).sort(asc);
-  const box = $("result");
-  if (!myNums.length && !siteWins.length) { box.hidden = true; return; }
-  const chips = list => list.map(k => `<span>${k}<small>${fmt(rank.get(k))}번째</small></span>`).join("");
-  box.hidden = false; box.className = "result";
+// 회차별 경품(요일마다 같은 순서로 돌아온다). 1회차 = 12/17(목)
+const PRIZES = ["몽땅따의 황금 열쇠", "솔 에르다/조각 선택권", "상급 EXP 교환권", "카르마 심연의 환생의 불꽃", "카르마 블랙 큐브", "스페셜 명예의 훈장", "카르마 화이트 에디셔널 큐브"];
+const prizeOf = n => PRIZES[(n - 1) % 7];
+const FIRST_REG = 4;                               // 번호 등록을 받기 시작한 회차
+
+// 결과가 나온 회차마다 '여기서 등록된 번호' 중 당첨된 것을 찾는다. 끝난 회차는 안 바뀌므로 이 기기에 기억해 둔다.
+async function loadHistory(rounds) {
+  let cache = {};
+  try { cache = JSON.parse(localStorage.getItem("vault-hist")) || {}; } catch (e) {}
+  const out = {};
+  await Promise.all(rounds.map(async (r, i) => {
+    const n = i + 1, cut = r[r.length - 1], c = cache[n];
+    if (n < FIRST_REG) return;
+    if (c && c.len === r.length && c.cut === cut) { out[n] = c; return; }
+    try {
+      const list = await rpc("vault_taken", { p_round: n }), win = new Set(r);
+      out[n] = { len: r.length, cut, count: list.length, wins: list.filter(k => win.has(k)).sort((a, b) => a - b) };
+    } catch (e) {}
+  }));
+  try { localStorage.setItem("vault-hist", JSON.stringify(out)); } catch (e) {}
+  return out;
+}
+
+// 맨 위 현수막: 내 번호가 당첨이면 축하, 아니면 가장 최근에 당첨 번호가 나온 회차를 다음 당첨 때까지 걸어 둔다
+function showResults(rounds, hist, store) {
+  const n = rounds.length, rankIn = i => new Map(rounds[i - 1].map((k, j) => [k, j + 1]));
+  const chips = (list, rank) => list.map(k => `<span>${k}<small>${fmt(rank.get(k))}번째</small></span>`).join("");
+  const box = $("result"), myNums = store[n] || [], cut = rounds[n - 1][rounds[n - 1].length - 1];
+  const myWins = myNums.filter(k => rankIn(n).has(k)).sort((a, b) => a - b);
+  let hitRound = 0;
+  for (let i = n; i >= FIRST_REG; i--) if (hist[i] && hist[i].wins.length) { hitRound = i; break; }
+  const lost = myNums.length && !myWins.length ? `${n}회차에 등록한 내 번호 ${myNums.length}개는 아쉽게 안 됐어요 (커트라인 ${fmt(cut)}).` : "";
+  box.className = "result";
   if (myWins.length) {
+    const siteWins = hist[n] ? hist[n].wins.length : 0;
     box.classList.add("win");
     $("resultTag").textContent = `축 당첨 · ${n}회차`;
-    $("resultHead").textContent = myWins.length > 1 ? `${myWins.length}개 당첨됐어요!` : "당첨됐어요!";
-    $("resultNums").innerHTML = chips(myWins);
-    $("resultSub").textContent = `등록한 ${myNums.length}개 중 ${myWins.length}개 · 커트라인 ${fmt(cut)} · 보상은 게임 이벤트 리스트에서 받으세요.`
-      + (siteWins.length > myWins.length ? ` 이 사이트 전체로는 ${siteWins.length}개 당첨.` : "");
+    $("resultHead").textContent = `${prizeOf(n)} 당첨!`;
+    $("resultNums").innerHTML = chips(myWins, rankIn(n));
+    $("resultSub").textContent = `등록한 ${myNums.length}개 중 ${myWins.length}개 당첨 · 보상은 게임 이벤트 리스트에서 받으세요.`
+      + (siteWins > myWins.length ? ` 이 사이트 전체로는 ${siteWins}개 당첨.` : "");
     confetti();
-  } else if (siteWins.length) {
+  } else if (hitRound) {
+    const h = hist[hitRound];
     box.classList.add("hit");
-    $("resultTag").textContent = `${n}회차 당첨 번호 배출`;
-    $("resultHead").textContent = `여기서 등록된 번호 중 ${siteWins.length}개가 당첨됐어요`;
-    $("resultNums").innerHTML = chips(siteWins);
-    $("resultSub").textContent = (myNums.length ? `내 번호 ${myNums.length}개는 아쉽게 안 됐어요 · ` : "") + `등록 ${fmt(siteNums.length)}개 중 · 커트라인 ${fmt(cut)}`;
-  } else {
+    $("resultTag").textContent = `축 · ${hitRound}회차 당첨 번호 배출`;
+    $("resultHead").textContent = `여기서 뽑은 번호가 ${prizeOf(hitRound)}에 당첨!`;
+    $("resultNums").innerHTML = chips(h.wins, rankIn(hitRound));
+    $("resultSub").textContent = `${hitRound}회차 등록 ${fmt(h.count)}개 중 ${h.wins.length}개 당첨` + (lost ? " · " + lost : "");
+  } else if (myNums.length) {
     $("resultTag").textContent = `${n}회차 결과`;
     $("resultHead").textContent = `등록한 ${myNums.length}개 중 당첨은 없었어요`;
     $("resultNums").innerHTML = "";
     $("resultSub").textContent = `커트라인 ${fmt(cut)} · 내 번호 ${fmt(Math.min(...myNums))} – ${fmt(Math.max(...myNums))}`;
+  } else { box.hidden = true; return; }
+  box.hidden = false;
+}
+
+// 명예의 전당: 지금까지 여기서 등록된 번호 중 당첨된 것 전부
+function showHall(rounds, hist, store) {
+  let wins = 0, count = 0; const rows = [];
+  for (let n = rounds.length; n >= FIRST_REG; n--) {
+    const h = hist[n]; if (!h) continue;
+    count += h.count; wins += h.wins.length;
+    const r = rounds[n - 1], mine = new Set(store[n] || []);
+    for (const k of h.wins) rows.push(`<tr><td>${n}회차</td><td>${k} · ${fmt(r.indexOf(k) + 1)}번째${mine.has(k) ? " · 내 번호" : ""}</td><td>${prizeOf(n)}</td></tr>`);
   }
+  $("hall").hidden = !wins;
+  $("hallSum").textContent = `지금까지 당첨 ${fmt(wins)}개 · 등록 ${fmt(count)}개`;
+  $("hallRows").innerHTML = rows.join("");
 }
 function confetti() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.querySelector(".confetti")) return;
@@ -498,8 +562,7 @@ async function main() {
   try { const v = JSON.parse(localStorage.getItem(storeKey));
     if (v && v.rounds) store = v.rounds; else if (v && v.round) store[v.round] = v.nums; } catch (e) {}
   let mine = store[round] || [];
-  const done = rounds.length;                       // 결과가 나온 마지막 회차
-  rpc("vault_taken", { p_round: done }).catch(() => []).then(list => showResults(done, rounds[done - 1], list, store[done] || []));
+  loadHistory(rounds).then(hist => { showResults(rounds, hist, store); showHall(rounds, hist, store); });
   const showMine = () => {
     $("mineCard").hidden = !mine.length;
     $("mineTitle").textContent = `내가 등록한 번호 · ${round}회차 ${mine.length}개`;
