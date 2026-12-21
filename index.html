@@ -177,7 +177,8 @@
 
 <script>
 "use strict";
-const RECENCY = 0.6, DAMP = 0.75, WINNERS = 1000, NG = 201, SPACING = 150;
+const RECENCY = 0.6, WINNERS = 1000, NG = 201, SPACING = 150;
+const HALF = 0.02, NZ = 41, KEEP = 6, SD_MIN = 0.12, SD_PRIOR = 0.30, CROWD_POW = 0.75, SHRINK = 0.7, F_MIN = 0.75, F_MAX = 1.3;
 const START = Date.UTC(2026, 11, 17);          // 1회차 날짜(한국 시간 기준)
 const API = "https://rzmvhnwxwbyxowqgouyw.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_eeUkhCUMxyuCzXC8KHEBGA_bBHw9EeW";     // 공개용 키
@@ -190,15 +191,17 @@ const fmt = n => Math.round(n).toLocaleString("ko-KR");
 const $ = id => document.getElementById(id);
 
 function parse(text) {
-  const rounds = [];
+  const rounds = [], crowd = {};
   for (let line of text.split(/\r?\n/)) {
     line = line.split("#")[0].trim();
     if (!line) continue;
+    const c = line.match(/^참가보정\s*(\d+)\s*회차\s*:\s*([\d.]+)/);   // 그 회차 참가자 배율
+    if (c) { crowd[+c[1]] = +c[2]; continue; }
     if (line.includes(":")) line = line.slice(line.indexOf(":") + 1);
     const nums = (line.match(/\d+/g) || []).map(Number);
     if (nums.length >= 3) rounds.push(nums);
   }
-  return rounds;
+  return { rounds, crowd };
 }
 
 // 당첨 번호의 누적 순위: 번호 k 이하인 당첨이 몇 개인지 (기록이 일부 표본이어도 동작)
@@ -211,50 +214,74 @@ function rankAt(nums, k) {
   const step = (WINNERS - 1) / (n - 1), f = (k - nums[lo]) / (nums[hi] - nums[lo]);
   return 1 + (lo + f) * step;
 }
-// 번호 a~b 구간의 당첨 밀도(당첨 개수 ÷ 번호 개수)
+// 번호 a~b 구간의 당첨 밀도(당첨 개수 ÷ 번호 개수) = 그 구간에서 '혼자 고른 번호'의 비율
 const densityIn = (nums, a, b) => (rankAt(nums, b) - rankAt(nums, a)) / Math.max(b - a, 1);
+function densityAt(nums, k, half) {
+  const cut = nums[nums.length - 1];
+  return densityIn(nums, Math.min(cut, Math.max(0, k - half)), Math.min(cut, Math.max(0, k + half)));
+}
 
-// 한 회차의 구간별 당첨 밀도를 (번호 ÷ 커트라인) 격자에 올린다 (격자점 ±1.25% 구간)
-function densityShape(nums) {
-  const cut = nums[nums.length - 1], HALF = 0.0125, out = new Float64Array(NG);
-  for (let g = 0; g < NG; g++) {
-    const x = g / (NG - 1);
-    out[g] = densityIn(nums, Math.max(0, (x - HALF) * cut), Math.min(cut, (x + HALF) * cut));
-  }
+// 혼자인 비율 d = λ·e^(-λ) 에서 그 번호를 고른 사람 수의 평균 λ (낮은 번호일수록 몰리므로 λ≥1 쪽)
+function lamOf(d) {
+  d = Math.min(Math.max(d, 1e-5), 0.3678);
+  let lo = 1, hi = 14;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (m * Math.exp(-m) > d) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+// 한 회차의 혼잡도 λ 를 (번호 ÷ 커트라인) 격자에 올린다
+function lamShape(nums) {
+  const cut = nums[nums.length - 1], out = new Float64Array(NG);
+  for (let g = 0; g < NG; g++) out[g] = lamOf(densityAt(nums, g / (NG - 1) * cut, HALF * cut));
   return out;
 }
 
-// 밀도 d = λ·e^(-λ) 에서 아무도 안 고른 번호일 확률 e^(-λ) (λ≥1 쪽, 보수적)
-function emptyProb(d) {
-  d = Math.min(Math.max(d, 1e-6), 0.36);
-  let lo = 1, hi = 30;
-  for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (m * Math.exp(-m) > d) lo = m; else hi = m; }
-  return Math.exp(-(lo + hi) / 2);
+// 일·십·백의 자리 숫자별로 '혼자인 비율'이 평균의 몇 배였는지 (위치에 따른 차이는 빼고 센다)
+function digitFactors(rounds) {
+  const obs = [0, 1, 2].map(() => new Float64Array(10)), exp = [0, 1, 2].map(() => new Float64Array(10));
+  let total = 0;
+  for (const r of rounds) {
+    if (r.length < 500) continue;
+    const cut = r[r.length - 1], win = new Set(r), end = Math.floor(cut * (1 - HALF));
+    for (let k = r[Math.floor(r.length * 3 / 10)]; k < end; k++) {
+      const e = densityAt(r, k, HALF * cut), w = win.has(k) ? 1 : 0;
+      for (let p = 0, q = k; p < 3; p++, q = Math.floor(q / 10)) { obs[p][q % 10] += w; exp[p][q % 10] += e; }
+      total += w;
+    }
+  }
+  return obs.map((o, p) => Array.from(o, (v, d) => total < 500 ? 1 : 1 + SHRINK * (v / Math.max(exp[p][d], 1e-9) - 1)));
+}
+const numberFactor = (fac, k) => Math.min(F_MAX, Math.max(F_MIN,
+  fac[0][k % 10] * fac[1][Math.floor(k / 10) % 10] * fac[2][Math.floor(k / 100) % 10]));
+
+// 다음 날 커트라인 변화율(로그)의 중심. 분모의 1은 '어제와 같다'는 가정의 비중
+function growthMu(cuts) {
+  let a = 0, b = 1;
+  for (let i = 1; i < cuts.length; i++) { const w = Math.pow(RECENCY, cuts.length - 1 - i); a += w * Math.log(cuts[i] / cuts[i - 1]); b += w; }
+  return a / b;
 }
 
-function model(rounds) {
+function model(rounds, crowd) {
   const n = rounds.length, cuts = rounds.map(r => r[r.length - 1]);
-  // 최근 회차일수록 크게 반영한 밀도 모양
-  const shape = new Float64Array(NG); let ws = 0;
-  rounds.forEach((r, i) => { const w = Math.pow(RECENCY, n - 1 - i), d = densityShape(r); ws += w;
-    for (let g = 0; g < NG; g++) shape[g] += w * d[g]; });
-  const pe = Array.from(shape, v => emptyProb(v / ws));
-  // 다음 커트라인 시나리오
-  let mu = 0.10, sd = 0.25;
-  if (n >= 2) {
-    const g = cuts.slice(1).map((c, i) => Math.log(c / cuts[i]));
-    let a = 0, b = 0; g.forEach((v, i) => { const w = Math.pow(RECENCY, g.length - 1 - i); a += w * v; b += w; });
-    mu = DAMP * a / b;
-    const mean = g.reduce((s, v) => s + v, 0) / g.length;
-    const std = g.length > 1 ? Math.sqrt(g.reduce((s, v) => s + (v - mean) ** 2, 0) / g.length) : 0;
-    sd = Math.max(0.10, 0.45 * Math.abs(mu), std);
-  }
-  const last = cuts[n - 1], S = 61, C = [], W = []; let wsum = 0;
-  for (let s = 0; s < S; s++) { const z = -2.5 + 5 * s / (S - 1), w = Math.exp(-z * z / 2);
-    C.push(last * Math.exp(mu + sd * z)); W.push(w); wsum += w; }
-  for (let s = 0; s < S; s++) W[s] /= wsum;
-  const quant = t => { let acc = 0; for (let s = 0; s < S; s++) { acc += W[s]; if (acc >= t) return C[s]; } return C[S - 1]; };
-  return { cuts, pe, C, W, median: last * Math.exp(mu), lo: quant(0.1), hi: quant(0.9) };
+  // 최근 회차일수록 크게 반영한 혼잡도 모양
+  const recent = rounds.slice(-KEEP), shapes = recent.map(lamShape);
+  let ws = recent.map((_, i) => Math.pow(RECENCY, recent.length - 1 - i));
+  const wt = ws.reduce((a, b) => a + b, 0); ws = ws.map(v => v / wt);
+  // 다음 커트라인 시나리오: 지금까지의 변화율에 '어제와 같다'는 가정을 하나 섞어 넓게 잡는다
+  // 폭은 같은 방식으로 지난 회차들을 예측했을 때 실제로 틀린 만큼 잡는다
+  const mu = growthMu(cuts);
+  let se = SD_PRIOR ** 2, sw = 1;
+  for (let i = 1; i < n; i++) { const e = Math.log(cuts[i] / cuts[i - 1]) - growthMu(cuts.slice(0, i)), w = Math.pow(RECENCY, n - 1 - i);
+    se += w * e * e; sw += w; }
+  const sd = Math.max(SD_MIN, Math.sqrt(se / sw));
+  const base = cuts[n - 1] * Math.pow(crowd, CROWD_POW), C = [], W = []; let wsum = 0;
+  for (let s = 0; s < NZ; s++) { const z = -2.5 + 5 * s / (NZ - 1), v = Math.exp(-z * z / 2);
+    C.push(base * Math.exp(mu + sd * z)); W.push(v); wsum += v; }
+  for (let s = 0; s < NZ; s++) W[s] /= wsum;
+  const quant = t => { let acc = 0, pa = 0, pc = C[0];
+    for (let s = 0; s < NZ; s++) { const a = acc + W[s] / 2; if (a >= t) return s ? pc + (C[s] - pc) * (t - pa) / (a - pa) : C[0];
+      pa = a; pc = C[s]; acc += W[s]; }
+    return C[NZ - 1]; };
+  return { cuts, shapes, ws, fac: digitFactors(rounds), C, W, median: base * Math.exp(mu), lo: quant(0.1), hi: quant(0.9) };
 }
 
 function okNumber(k) {
@@ -266,31 +293,58 @@ function okNumber(k) {
   return !(up || down);
 }
 
-function winProb(m, k, c) {                      // 커트라인이 c 일 때 번호 k 의 당첨 확률
-  if (k >= c) return 0;
-  const x = k / c * (NG - 1), i = Math.floor(x), f = x - i;
-  return m.pe[i] * (1 - f) + m.pe[Math.min(NG - 1, i + 1)] * f;
+// 경우의 수 = (커트라인 후보) x (어느 날의 혼잡도 모양). 경우마다 번호별 당첨 확률을 한 번만 계산해 둔다.
+function prepare(m) {
+  const S = m.C.length, lo = Math.floor(m.C[0] * 0.6), hi = Math.floor(m.C[S - 1]);
+  const cand = []; for (let k = lo; k < hi; k++) if (okNumber(k)) cand.push(k);
+  const lnf = Float64Array.from(cand, k => Math.log(numberFactor(m.fac, k)));
+  const P = [], SW = [];
+  for (let s = 0; s < S; s++) for (let d = 0; d < m.shapes.length; d++) {
+    const c = m.C[s], sh = m.shapes[d], row = new Float32Array(cand.length);
+    for (let j = 0; j < cand.length && cand[j] < c; j++) {
+      const x = cand[j] / c * (NG - 1), i = Math.floor(x), f = x - i;
+      const lam = sh[i] * (1 - f) + sh[Math.min(NG - 1, i + 1)] * f;
+      // 자리 숫자 보정: 혼자인 비율이 f 배면 λ 는 약 ln f·λ/(λ-1) 만큼 작아진다
+      const adj = lam > 1.2 ? Math.max(1, lam - lnf[j] * lam / Math.max(lam - 1, 0.2)) : lam;
+      row[j] = Math.exp(-adj);                   // 아무도 안 골랐을 확률 = 내가 넣으면 당첨될 확률
+    }
+    P.push(row); SW.push(m.W[s] * m.ws[d]);
+  }
+  m.cand = cand; m.P = P; m.SW = SW;
 }
 
-function draw(m, count, taken) {
-  const S = m.C.length, lo = Math.floor(m.C[0] * 0.55), hi = Math.floor(m.C[S - 1]);
-  const cand = []; for (let k = lo; k < hi; k++) if (okNumber(k)) cand.push(k);
-  const P = m.C.map(c => Float32Array.from(cand, k => winProb(m, k, c)));
+// 표시하는 확률을 지난 회차 성적에 맞춘다: 최근 회차들에 이 방식을 대입해 (실제 기준 ÷ 모델 추정)
+function calibrate(rounds, crowd) {
+  let est = 0, real = 0;
+  for (let i = Math.max(1, rounds.length - 4); i < rounds.length; i++) {
+    const m = model(rounds.slice(0, i), crowd[i + 1] || 1), { picks, any } = draw(m, 15, new Set(), true);
+    const r = rounds[i], cut = r[r.length - 1], sh = lamShape(r);
+    let miss = 1;
+    for (const p of picks) if (p.k < cut) { const x = p.k / cut * (NG - 1), j = Math.floor(x), f = x - j;
+      miss *= 1 - Math.exp(-(sh[j] * (1 - f) + sh[Math.min(NG - 1, j + 1)] * f)); }
+    est += any; real += 1 - miss;
+  }
+  return est > 0 ? Math.min(1, Math.max(0.15, real / est)) : 0.4;
+}
+
+function draw(m, count, taken, greedy) {
+  if (!m.P) prepare(m);
+  const cand = m.cand, P = m.P, W = m.SW, S = P.length;
   const alive = new Float64Array(S).fill(1), usable = Uint8Array.from(cand, k => taken.has(k) ? 0 : 1), picks = [];
   for (let t = 0; t < count; t++) {
     const gain = new Float64Array(cand.length); let best = 0;
-    for (let s = 0; s < S; s++) { const w = m.W[s] * alive[s], row = P[s]; if (w < 1e-12) continue;
+    for (let s = 0; s < S; s++) { const w = W[s] * alive[s], row = P[s]; if (w < 1e-12) continue;
       for (let j = 0; j < cand.length; j++) gain[j] += w * row[j]; }
     for (let j = 0; j < cand.length; j++) if (usable[j] && gain[j] > best) best = gain[j];
     if (best <= 0) break;
     // 가장 좋은 번호와 거의 같은 번호들 중에서 무작위로 고른다(사람마다 달라지게)
-    const pool = []; for (let j = 0; j < cand.length; j++) if (usable[j] && gain[j] >= best * 0.94) pool.push(j);
-    const j = pool[Math.floor(Math.random() * pool.length)];
-    let p = 0; for (let s = 0; s < S; s++) { p += m.W[s] * P[s][j]; alive[s] *= 1 - P[s][j]; }
+    const pool = []; for (let j = 0; j < cand.length; j++) if (usable[j] && gain[j] >= best * (greedy ? 1 : 0.94)) pool.push(j);
+    const j = pool[greedy ? 0 : Math.floor(Math.random() * pool.length)];
+    let p = 0; for (let s = 0; s < S; s++) { p += W[s] * P[s][j]; alive[s] *= 1 - P[s][j]; }
     picks.push({ k: cand[j], p });
     for (let i = 0; i < cand.length; i++) if (Math.abs(cand[i] - cand[j]) < SPACING) usable[i] = 0;
   }
-  let any = 1; for (let s = 0; s < S; s++) any -= m.W[s] * alive[s];
+  let any = 1; for (let s = 0; s < S; s++) any -= W[s] * alive[s];
   return { picks, any };
 }
 
@@ -325,13 +379,15 @@ function render(rounds, m) {
 async function main() {
   const sel = $("count");
   for (let i = 1; i <= 15; i++) sel.add(new Option(i + "장", i, i === 15, i === 15));
-  let rounds, m;
+  let rounds, m, kappa = 1;
   try {
     const res = await fetch("records.txt?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) throw new Error(res.status);
-    rounds = parse(await res.text());
+    const rec = parse(await res.text());
+    rounds = rec.rounds;
     if (!rounds.length) throw new Error("empty");
-    m = model(rounds);
+    m = model(rounds, rec.crowd[rounds.length + 1] || 1);
+    kappa = calibrate(rounds, rec.crowd);
   } catch (e) {
     $("roundTitle").textContent = "기록을 못 불러왔어요";
     $("msg").textContent = "잠깐 뒤에 새로고침 해보세요.";
@@ -362,8 +418,8 @@ async function main() {
     const { picks, any } = draw(m, +sel.value, taken);
     last = picks.map(p => p.k);
     $("picks").innerHTML = picks.map((p, i) =>
-      `<li data-k="${p.k}" style="animation-delay:${i * 18}ms"><span class="o">${String(i + 1).padStart(2, "0")}</span><span class="n">${p.k}</span><span class="p">${(p.p * 100).toFixed(1)}%</span></li>`).join("");
-    $("msg").textContent = `${picks.length}장 다 넣으면 하나라도 걸릴 확률 약 ${(any * 100).toFixed(0)}%`;
+      `<li data-k="${p.k}" style="animation-delay:${i * 18}ms"><span class="o">${String(i + 1).padStart(2, "0")}</span><span class="n">${p.k}</span><span class="p">${(p.p * kappa * 100).toFixed(1)}%</span></li>`).join("");
+    $("msg").textContent = `${picks.length}장 다 넣으면 하나라도 걸릴 확률 약 ${(any * kappa * 100).toFixed(0)}%`;
     $("copy").hidden = false; $("copy").textContent = "복사";
     reg.hidden = false; reg.disabled = false; reg.textContent = "이 번호로 등록";
   };
