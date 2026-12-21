@@ -69,18 +69,17 @@
   .result.hit .chips span, .result.win .chips span { border-color: var(--gold-border); color: var(--gold); background: var(--card); }
   /* 당첨 전광판 */
   .led-frame { display: none; }
-  .result.hit, .result.win { background: #0d0906; border: 2px solid #d9a441; color: #fff3d6; }
-  .result.hit > .led-frame.led-frame, .result.win > .led-frame.led-frame { display: block; grid-column: 1 / -1; position: relative; margin-bottom: 16px; padding: 14px 0; background: #2a1c10; border-radius: 8px; }
+  .result.hit, .result.win { background: #0d0906; border: 3px solid #d9a441; color: #fff3d6; }
+  .result.hit > .led-frame.led-frame, .result.win > .led-frame.led-frame { display: block; grid-column: 1 / -1; position: relative; margin-bottom: 16px; padding: 16px; border-radius: 10px; }
   .result.hit > .led-frame.led-frame, .result.win > .led-frame.led-frame { grid-row: 1; }
   .result.hit .prize-icon.prize-icon, .result.win .prize-icon.prize-icon { grid-row: 2 / span 3; }
-  .led-frame::before, .led-frame::after { content: ""; position: absolute; left: 8px; right: 8px; height: 10px;
-    background: radial-gradient(circle, #fff6c2 2.4px, rgba(255, 214, 90, .55) 3.2px, transparent 5px) 0 0 / 36px 10px repeat-x, radial-gradient(circle, #7a4f1a 2.4px, transparent 3.2px) 0 0 / 12px 10px repeat-x;
-    animation: bulbs .45s steps(3) infinite; }
-  .led-frame::before { top: 2px; }
-  .led-frame::after { bottom: 2px; animation-direction: reverse; }
-  @keyframes bulbs { to { background-position: 36px 0, 0 0; } }
+  .led-frame { --b: radial-gradient(circle, #fff6c2 2.4px, rgba(255, 214, 90, .55) 3.2px, transparent 5px); --d: radial-gradient(circle, #7a4f1a 2.4px, transparent 3.2px);
+    background: var(--b) 0 3px / 36px 10px repeat-x, var(--b) 0 calc(100% - 3px) / 36px 10px repeat-x, var(--b) 3px 0 / 10px 36px repeat-y, var(--b) calc(100% - 3px) 0 / 10px 36px repeat-y,
+      var(--d) 0 3px / 12px 10px repeat-x, var(--d) 0 calc(100% - 3px) / 12px 10px repeat-x, var(--d) 3px 0 / 10px 12px repeat-y, var(--d) calc(100% - 3px) 0 / 10px 12px repeat-y;
+    background-color: #2a1c10; animation: bulbs .45s steps(3) infinite; }
+  @keyframes bulbs { to { background-position: 36px 3px, -36px calc(100% - 3px), 3px -36px, calc(100% - 3px) 36px, 0 3px, 0 calc(100% - 3px), 3px 0, calc(100% - 3px) 0; } }
   .result.hit, .result.win { animation: boardglow 1.6s ease-in-out infinite; }
-  @keyframes boardglow { 0%, 100% { box-shadow: 0 0 0 rgba(255, 196, 60, 0); } 50% { box-shadow: 0 0 22px rgba(255, 196, 60, .55); } }
+  @keyframes boardglow { 0%, 100% { box-shadow: 0 0 0 rgba(255, 196, 60, 0); } 50% { box-shadow: 0 0 36px rgba(255, 196, 60, .6); } }
   #led { display: block; width: 100%; height: 100px; background: #0d0906; }
   .result.hit .result-tag, .result.win .result-tag, .result.hit .result-head, .result.win .result-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .result.hit .chips, .result.win .chips { margin-top: 0; }
@@ -103,6 +102,12 @@
     -webkit-mask-image: radial-gradient(circle, #000 52%, transparent 60%); mask-image: radial-gradient(circle, #000 52%, transparent 60%);
     -webkit-mask-size: 5px 5px; mask-size: 5px 5px; }
 
+  .forecast-main { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  .left { text-align: right; padding: 8px 12px; background: #17100a; border: 1px solid #4a3620; border-radius: 10px; }
+  .left span { display: block; font-size: .75rem; color: #c9b38e; }
+  .left b { display: block; margin-top: 2px; font-size: 1.75rem; font-weight: 700; letter-spacing: .06em; line-height: 1.1; color: #ff6a3c; text-shadow: 0 0 10px rgba(255, 106, 60, .6); }
+  .left.soon b { animation: soon 1s steps(1) infinite; }
+  @keyframes soon { 50% { opacity: .35; } }
   .forecast .big.rolling { color: #fff1b0; text-shadow: 0 0 26px rgba(255, 210, 90, .9); }
 
   /* 번호 뽑기 */
@@ -207,7 +212,17 @@
     table.keep td:last-child { white-space: normal; word-break: keep-all; }
     table.keep td .ico { width: 20px; height: 20px; margin-right: 5px; vertical-align: -5px; }
   }
-  @media (prefers-reduced-motion: reduce) { ol.picks li, ol.picks li.stop, .led-frame::before, .led-frame::after, .result.hit, .result.win { animation: none; } }
+  @media (min-width: 1100px) {
+    main { max-width: 1160px; }
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) 436px; gap: 0 24px; align-items: start; }
+    #led { height: 150px; }
+    ol.picks { grid-template-columns: repeat(5, 1fr); }
+    ol.picks li { grid-template-columns: 26px 1fr; grid-template-rows: auto auto; height: 64px; padding: 6px 0; }
+    ol.picks .o { grid-row: 1 / span 2; }
+    ol.picks .n { font-size: 1.375rem; line-height: 1.1; }
+    ol.picks .p { padding: 0; font-size: .6875rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { ol.picks li, ol.picks li.stop, .left.soon b, .led-frame, .result.hit, .result.win { animation: none; } }
 </style>
 </head>
 <body>
@@ -230,13 +245,23 @@
     <p class="dim" id="resultSub"></p>
   </section>
 
+  <div class="cols">
+  <div class="col-main">
   <section class="forecast">
     <div class="forecast-top">
       <h2 id="roundTitle">불러오는 중…</h2>
       <span>예상 커트라인</span>
     </div>
-    <div class="big" id="median">–</div>
-    <p id="range"></p>
+    <div class="forecast-main">
+      <div>
+        <div class="big" id="median">–</div>
+        <p id="range"></p>
+      </div>
+      <div class="left" id="left" hidden>
+        <span id="leftLabel">오늘 회차 마감까지</span>
+        <b id="leftTime" role="timer">--:--:--</b>
+      </div>
+    </div>
   </section>
 
   <section class="draw">
@@ -268,6 +293,8 @@
     <p class="dim">이 기기에만 저장돼요. 게임에 넣을 때 보고 쓰세요.</p>
   </section>
 
+  </div>
+  <div class="col-side">
   <section id="hall" hidden>
     <div class="chart-head">
       <h2>명예의 전당</h2>
@@ -295,6 +322,9 @@
     <div class="bars" id="bars"></div>
     <div class="axis" id="axis"></div>
   </section>
+
+  </div>
+  </div>
 
   <footer>
     <p class="maker"><img src="icons/maker.png" alt="" width="145" height="130">만든 사람 · <b>농장폴암도둑</b></p>넥슨·메이플스토리와 무관한 팬메이드 사이트입니다. 재미로만 봐주세요. 아이템 아이콘의 저작권은 넥슨에 있습니다.</footer>
@@ -603,7 +633,8 @@ function ledBitmap(parts, rows, gap) {   // 글자를 한 점 = 1픽셀로 그�
 function ledBoard(msg) {
   LED.msg = msg;
   const cv = $("led"), ctx = cv.getContext("2d");
-  const { TOP, GAP, BOT, PAD } = LED, all = PAD + TOP + GAP + BOT + PAD;
+  const wide = cv.clientWidth >= 900;   // 넓은 판: 줄을 늘려 여백과 글자를 함께 키운다
+  const TOP = wide ? 18 : LED.TOP, GAP = wide ? 5 : LED.GAP, BOT = wide ? 15 : LED.BOT, PAD = wide ? 4 : LED.PAD, all = PAD + TOP + GAP + BOT + PAD;
   const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   if (!w) return;
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
@@ -675,7 +706,22 @@ function confetti() {
   setTimeout(() => wrap.remove(), 5800);
 }
 
+// 오늘 회차 마감(한국 시간 자정)까지 남은 시간을 1초마다 갱신한다
+const EVENT_END = Date.UTC(2027, 0, 21) - 9 * 36e5;   // 1월 20일 23:59:59 KST 다음 순간
+function countdown() {
+  const box = $("left"), pad = n => String(n).padStart(2, "0");
+  const tick = () => {
+    const now = Date.now();
+    if (now >= EVENT_END) { $("leftLabel").textContent = "이벤트가 끝났어요"; $("leftTime").textContent = "00:00:00"; box.classList.remove("soon"); return; }
+    const left = Math.max(0, Math.ceil((864e5 - (now + 9 * 36e5) % 864e5) / 1000) - 1);   // 23:59:59에 0
+    $("leftTime").textContent = `${pad(Math.floor(left / 3600))}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`;
+    box.classList.toggle("soon", left < 600);
+  };
+  box.hidden = false; tick(); setInterval(tick, 1000);
+}
+
 async function main() {
+  countdown();
   const sel = $("count");
   for (let i = 1; i <= 15; i++) sel.add(new Option(i + "장", i, i === 15, i === 15));
   let rounds, m, kappa = 1, baseCrowd = 1;
