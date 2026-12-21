@@ -151,6 +151,9 @@
   .axis { display: flex; justify-content: space-between; margin-top: 8px; font-size: .75rem; color: var(--muted-fg); }
 
   footer { margin-top: 40px; text-align: center; font-size: .75rem; color: var(--muted-fg); }
+  .maker { display: flex; width: max-content; align-items: center; gap: 8px; margin: 0 auto 12px; padding: 4px 14px 4px 8px; background: var(--card); border: 1px solid var(--border); border-radius: 999px; }
+  .maker img { width: 40px; height: auto; image-rendering: pixelated; }
+  .maker b { color: var(--fg); font-weight: 600; }
 
   @media (max-width: 520px) {
     main { padding: 14px 14px 56px; }
@@ -260,7 +263,8 @@
     <div class="axis" id="axis"></div>
   </section>
 
-  <footer>넥슨·메이플스토리와 무관한 팬메이드 사이트입니다. 재미로만 봐주세요. 아이템 아이콘의 저작권은 넥슨에 있습니다.</footer>
+  <footer>
+    <p class="maker"><img src="icons/maker.png" alt="" width="145" height="130">만든 사람 · <b>농장폴암도둑</b></p>넥슨·메이플스토리와 무관한 팬메이드 사이트입니다. 재미로만 봐주세요. 아이템 아이콘의 저작권은 넥슨에 있습니다.</footer>
 </main>
 
 <script>
