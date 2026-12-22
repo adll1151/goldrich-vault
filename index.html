@@ -725,6 +725,7 @@ function showResults(rounds, hist, store) {
     if (demo === "myjackpot") { store = { ...store, [n]: [r[44], r[311], r[776], ...miss.slice(3)] }; hist = { ...hist, [n]: { count: 45, wins: [r[44], r[311], r[776]] } }; }
     if (demo === "lose" || demo === "quiet") store = { ...store, [n]: miss };
     if (demo === "quiet") hist = {};
+    if (demo === "oldwin") store = { ...store, [n - 1]: [rounds[n - 2][44], ...miss.slice(1)] };
   }
   const box = $("result"), myNums = store[n] || [], cut = rounds[n - 1][rounds[n - 1].length - 1];
   const myWins = myNums.filter(k => rankIn(n).has(k)).sort((a, b) => a - b);
@@ -744,7 +745,6 @@ function showResults(rounds, hist, store) {
     confetti();
     box.classList.add("jackpot"); document.body.classList.add("mywin");
     fireworks(myWins.length > 1 ? 24000 : 15000);
-    megaWin(n, myWins, rankIn(n), !!demo);
     ledShow({ jackpot: true, top: myWins.length > 1 ? [`★ 잭팟 ★ ${n}회차 내 번호 ${myWins.length}개 당첨 ★ 잭팟 ★`, `★ 잭팟 ★ ${myWins.length}개 당첨 ★ 잭팟 ★`, `★ 잭팟 ★`] : [`★ 축 ★ ${n}회차 내 번호 당첨 ★ 축 ★`, `★ ${n}회차 내 번호 당첨 ★`, `★ ${n}회차 당첨 ★`, `★ 축 당첨 ★`],
       parts: [[`${prizeText(n)} ${myWins.length > 1 ? `× ${myWins.length} ` : ""}당첨!`, "#ff6a3c"], [myWins.map(k => `${k} (${fmt(rankIn(n).get(k))}번째)`).join("  "), "#6ee06a"], [`등록한 ${myNums.length}개 중 ${myWins.length}개 당첨`, "#ffd23a"], ["★ 축하합니다 ★", "#ff5fb0"], ["보상은 게임 이벤트 리스트에서 받으세요", "#5fb8ff"]] });
   } else if (hitRound) {
@@ -774,6 +774,21 @@ function showResults(rounds, hist, store) {
         : [[`오늘 ${next}회차 경품 ${prizeText(next)}`, "#ff8a3c"], [`지난 ${n}회차 커트라인 ${fmt(cut)}`, "#ffc93a"], ["번호를 뽑아 등록하면 당첨 결과를 여기서 알려 드려요", "#6ee06a"]] });
   }
   box.hidden = false;
+  // 전면 축하: 아직 축하를 못 본 당첨 회차가 있으면(며칠 뒤에 들어와도) 회차마다 한 번씩 띄운다. 최근 회차부터.
+  let cheered = [];
+  try { cheered = JSON.parse(localStorage.getItem("vault-cheered")) || []; const old = +localStorage.getItem("vault-cheer"); if (old) cheered.push(old); } catch (e) {}
+  const queue = [];
+  for (let i = n; i >= 1; i--) {
+    const list = store[i] || []; if (!list.length || (!demo && cheered.includes(i))) continue;
+    const rank = rankIn(i), wins = list.filter(k => rank.has(k)).sort((a, b) => a - b);
+    if (wins.length) queue.push([i, wins, rank]);
+  }
+  if (queue.length) {
+    try { localStorage.setItem("vault-cheered", JSON.stringify([...new Set([...cheered, ...queue.map(q => q[0])])])); } catch (e) {}
+    if (!myWins.length) { confetti(); fireworks(15000); }                 // 지난 회차 당첨만 있을 때도 축포는 쏜다
+    const next = () => { const q = queue.shift(); if (q) megaWin(q[0], q[1], q[2], () => setTimeout(next, 450)); };
+    next();
+  }
 }
 
 // 명예의 전당: 지금까지 여기서 등록된 번호 중 당첨된 것 전부
@@ -911,10 +926,9 @@ function fireworks(dur = 8200) {
   };
   requestAnimationFrame(step);
 }
-// 내 번호가 당첨된 사람에게만: 들어오자마자 화면 전체를 덮는 축하. 회차마다 이 기기에서 한 번만 뜨고, 누르면 닫힌다.
-function megaWin(n, wins, rank, always) {
+// 내 번호가 당첨된 사람에게만: 들어오자마자 화면 전체를 덮는 축하. 누르면 닫힌다. (회차마다 한 번만 띄우는 것은 showResults 가 관리)
+function megaWin(n, wins, rank, onClose) {
   if (document.querySelector(".mega")) return;
-  try { if (!always && localStorage.getItem("vault-cheer") === String(n)) return; localStorage.setItem("vault-cheer", String(n)); } catch (e) {}
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, multi = wins.length > 1, qty = PRIZE_QTY[(n - 1) % 7];
   const el = document.createElement("div");
   el.className = "mega" + (multi ? " jp" : ""); el.setAttribute("role", "dialog"); el.setAttribute("aria-label", `${n}회차 당첨 축하`);
@@ -930,7 +944,7 @@ function megaWin(n, wins, rank, always) {
     <div class="mega-nums">${wins.map((k, i) => `<span style="--i:${i}">${k}<small>${fmt(rank.get(k))}번째</small></span>`).join("")}</div>
     <button type="button">닫기</button></div><div class="mega-flash" aria-hidden="true"></div>`;
   let open = true;
-  const close = () => { open = false; el.classList.add("out"); removeEventListener("keydown", onKey); setTimeout(() => el.remove(), 350); };
+  const close = () => { if (!open) return; open = false; el.classList.add("out"); removeEventListener("keydown", onKey); setTimeout(() => el.remove(), 350); if (onClose) onClose(); };
   const onKey = e => { if (e.key === "Escape" || e.key === "Enter") close(); };
   el.addEventListener("click", close); addEventListener("keydown", onKey);
   document.body.appendChild(el); el.querySelector("button").focus();
