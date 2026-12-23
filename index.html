@@ -48,6 +48,8 @@
   h2 { margin: 0 0 14px; font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; color: #ffd88a; }
   .notice { margin-top: 16px; padding: 10px 14px; background: var(--muted); border: 1px solid var(--border); border-radius: 10px; font-size: .875rem; color: var(--muted-fg); }
 
+  .notice button { height: 32px; margin-left: 8px; color: #ffd88a; }
+
   /* 당첨 소식 · 지난 회차 결과 */
   .result { margin-top: 16px; }
   .result-tag { font-size: .75rem; font-weight: 600; color: var(--muted-fg); }
@@ -332,6 +334,42 @@
   .marks i::before { content: ""; position: absolute; top: 0; left: -4px; border: 4.5px solid transparent; border-top: 8px solid #6ee06a; border-bottom: 0; }
   #marksNote { margin-top: 10px; color: #8fd98a; }
   #marksNote:empty { display: none; }
+  /* 금고 고르기 탭과 다이아 금고 */
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .tabs button { height: 44px; border-radius: 12px; border: 1px solid #4a3620; background: #1c130b; color: #a8936f; font-size: 1rem; font-weight: 700; }
+  .tabs small { margin-left: 6px; font-size: .75rem; font-weight: 500; }
+  #tabGold[aria-selected="true"] { background: linear-gradient(#ffe27a, #ffc21f 55%, #e89a0c); border-color: #fff0b0; color: #3b2414; }
+  #tabDia[aria-selected="true"] { background: linear-gradient(#e4f6ff, #9bd6ff 55%, #5aa6ea); border-color: #f0fbff; color: #10304f; }
+  .cols > div > .dia { display: none; }
+  .cols.is-dia > div > .dia { display: block; }
+  .cols.is-dia > div > section:not(.dia) { display: none; }
+  section.draw.dia { border-color: #6db6ee; background: #070b12; }
+  section.draw.dia > h2 { color: #10304f; border-bottom-color: #24507a; background: radial-gradient(circle, #fff 2px, rgba(255, 255, 255, 0) 3px) 100% 50% / 16px 16px repeat-x, linear-gradient(#e4f6ff, #9bd6ff 55%, #5aa6ea); background-clip: content-box, border-box; }
+  .dia .forecast h2 { color: #bfe4ff; }
+  .dia .forecast .big { color: #a9dcff; text-shadow: 0 0 18px rgba(90, 170, 240, .6); }
+  .dia .left { background: #0b121c; border-color: #24405c; }
+  .dia .left span { display: block; font-size: .75rem; color: #8fa9c2; }
+  #diaRange { font-size: .875rem; color: #8fa9c2; }
+  #diaLeft { font-size: 1.25rem; font-weight: 800; color: #a9dcff; }
+  .dia-prize { margin-bottom: 14px; padding: 12px 16px; background: #0b121c; border: 1px solid #24405c; border-radius: 12px; font-size: .875rem; color: #8fa9c2; }
+  .dia-prize b { margin-left: 8px; font-size: 1rem; color: #e6f5ff; }
+  .dia .controls select { color: #a9dcff; text-shadow: none; border-color: #3d6c96; background-color: #070b12; }
+  #diaDraw { flex: 1; height: 56px; font-size: 1.25rem; font-weight: 800; letter-spacing: .12em; color: #10304f; background: linear-gradient(#e4f6ff, #9bd6ff 55%, #5aa6ea); border: 2px solid #f0fbff; border-radius: 12px; box-shadow: 0 0 22px rgba(110, 185, 245, .5), inset 0 -5px 0 rgba(30, 80, 130, .3); }
+  #diaDraw:active { transform: translateY(2px); }
+  #diaCopy { height: 56px; border-color: #3d6c96; border-radius: 12px; color: #bfe4ff; font-weight: 600; }
+  .dia ol.picks li { background: #070b12; border-color: #24405c; }
+  .dia ol.picks .n { color: #a9dcff; text-shadow: 0 0 8px rgba(90, 170, 240, .5); }
+  .dia ol.picks li.spin .n { color: #d9a8ff; text-shadow: 0 0 10px rgba(190, 110, 255, .7); }
+  #diaMsg { margin-top: 12px; color: #bfe4ff; font-weight: 700; }
+  #diaMsg:empty { display: none; }
+  section.draw.dia .hint { margin-top: 14px; border-left-color: #6db6ee; background: #0b121c; color: #8fa9c2; }
+  section.draw.dia .hint b { color: #bfe4ff; }
+  #diaRows td { padding-left: 8px; font-size: .8125rem; font-weight: 500; color: var(--muted-fg); white-space: nowrap; }
+  #diaRows td:nth-child(2) { white-space: normal; word-break: keep-all; text-align: left; color: inherit; }
+  .dia th:nth-child(2) { text-align: left; }
+  #diaRows tr.now td { color: #bfe4ff; font-weight: 700; }
+  .dia-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .dia-nums span { padding: 6px 0; text-align: center; font-size: .9375rem; font-weight: 700; color: #10304f; background: linear-gradient(#e4f6ff, #a8d8fb); border-radius: 6px; }
   /* 회차 표: 최근 5회차만, 나머지는 펼쳐 보기 */
   table:not(.all) tr.old { display: none; }
   #histMore { width: 100%; height: 38px; margin-top: 12px; color: #ffd88a; border-color: #4a3620; }
@@ -395,8 +433,34 @@
     <p class="dim" id="resultSub"></p>
   </section>
 
+  <div class="tabs" role="tablist" aria-label="금고 고르기">
+    <button type="button" role="tab" id="tabGold" aria-selected="true">황금 금고 <small>매일 1,000명</small></button>
+    <button type="button" role="tab" id="tabDia" aria-selected="false">다이아 금고 <small>매주 23명</small></button>
+  </div>
+
   <div class="cols">
   <div class="col-main">
+  <section class="draw dia">
+    <h2>다이아 금고 번호 뽑기</h2>
+    <div class="forecast">
+      <div class="forecast-top"><h2 id="diaTitle">불러오는 중…</h2><span>예상 커트라인 (23번째 번호)</span></div>
+      <div class="forecast-main">
+        <div><div class="big" id="diaMedian">–</div><p id="diaRange"></p></div>
+        <div class="left"><span>라운드 마감까지</span><b id="diaLeft" role="timer"></b></div>
+      </div>
+    </div>
+    <p class="dia-prize">이번 경품 <b id="diaPrize"></b></p>
+    <div class="controls">
+      <label for="diaCount">티켓 수</label>
+      <select id="diaCount"></select>
+      <button id="diaDraw" type="button" disabled>◆ 번호 뽑기 ◆</button>
+      <button id="diaCopy" type="button" hidden>복사</button>
+    </div>
+    <ol class="picks" id="diaPicks"></ol>
+    <p id="diaMsg"></p>
+    <p class="dim hint">23명만 뽑아서 황금 금고보다 훨씬 어려워요. 예상은 올해 결과와 작년 여름 5라운드 결과로 계산해요. <b>번호 등록은 황금 금고만</b> 돼요.</p>
+  </section>
+
   <section class="draw">
     <h2>번호 뽑기</h2>
     <div class="forecast">
@@ -454,6 +518,14 @@
 
   </div>
   <div class="col-side">
+  <section class="dia">
+    <div class="chart-head"><h2>라운드별 경품</h2><span class="dim">커트라인 비교</span></div>
+    <table class="keep"><thead><tr><th>라운드</th><th>경품</th><th>작년 여름</th><th>올해</th></tr></thead><tbody id="diaRows"></tbody></table>
+  </section>
+  <section class="dia">
+    <div class="chart-head"><h2 id="diaLastTitle">당첨 번호</h2><span class="dim" id="diaLastNote"></span></div>
+    <div class="dia-nums" id="diaNums"></div>
+  </section>
   <section id="today" class="today" hidden>
     <div class="chart-head">
       <h2>오늘의 경품</h2>
@@ -504,7 +576,7 @@ const API = "https://rzmvhnwxwbyxowqgouyw.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_eeUkhCUMxyuCzXC8KHEBGA_bBHw9EeW";     // 공개용 키
 async function rpc(fn, body) {
   const r = await fetch(API + fn, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error(fn + " " + r.status);
+  if (!r.ok) { const why = await r.text().catch(() => ""); throw Object.assign(new Error(fn + " " + r.status), { status: r.status, closed: why.includes("round closed") }); }
   return r.json();
 }
 const fmt = n => Math.round(n).toLocaleString("ko-KR");
@@ -770,6 +842,7 @@ function showResults(rounds, hist, store) {
     if (demo === "myjackpot") { store = { ...store, [n]: [r[44], r[311], r[776], ...miss.slice(3)] }; hist = { ...hist, [n]: { count: 45, wins: [r[44], r[311], r[776]] } }; }
     if (demo === "lose" || demo === "quiet") store = { ...store, [n]: miss };
     if (demo === "quiet") hist = {};
+    if (/^win(-\d+)+$/.test(demo)) store = { ...store, [n]: demo.split("-").slice(1).map(Number) };   // #win-번호-번호: 실제 번호로 당첨 화면 보기
     if (demo === "oldwin") store = { ...store, [n - 1]: [rounds[n - 2][44], ...miss.slice(1)] };
   }
   const box = $("result"), myNums = store[n] || [], cut = rounds[n - 1][rounds[n - 1].length - 1];
@@ -1077,6 +1150,111 @@ function showToday() {
   $("todayNext").innerHTML = next.join(""); $("todayNext").hidden = !next.length;
   $("today").hidden = false;
 }
+// ── 다이아 금고: 목요일 0시 ~ 수요일 23:59:59, 라운드마다 23명 ──
+const DIA_PRIZES = ["Lumiere Fleur", "밤하늘 기본 액션 데미지 스킨 (유닛)", "Lumiere Branche", "맑은 하늘 기본 액션 데미지 스킨 (유닛)", "VVIP 등장 이펙트 교환권"];
+// 작년(2025) 여름 1~5라운드 커트라인. 경품 순서가 올해와 같은 구조(리미티드, 데미지 스킨, 리미티드, 데미지 스킨, 특별 경품)였다.
+const DIA_LAST = [6151, 11336, 16568, 3134, 12672];
+// 작년 라운드별 번호 겹침 모양 [커트라인 근처에서 한 번호에 몰린 사람 수, 앞번호로 갈수록 늘어나는 정도]. 당첨 번호 간격에서 추정한 값
+const DIA_SHAPES = [[6.2, 0.4], [5.9, 1.3], [5.9, 2.0], [6.4, 0.1], [6.7, 0.6]];
+const DIA_SD = 0.45, DIA_STEP = 0.5;               // 라운드 사이 변동 폭 / 작년의 라운드별 변화는 절반만 믿는다
+const diaRound = () => Math.floor((Date.now() + 9 * 36e5 - START) / (7 * 864e5)) + 1;
+const diaDay = d => { const t = new Date(START + d * 864e5); return `${t.getUTCMonth() + 1}/${t.getUTCDate()}`; };
+
+// 올해 라운드의 겹침 모양: '딱 한 명만 고른 번호'가 나올 비율 λe^(-λ), λ = a·(k/커트라인)^(-b) 를 당첨 번호 위치에 맞춘다
+function diaShape(nums) {
+  const c = nums[nums.length - 1], B = 200; let best = [-Infinity, 6.4, 0.6];
+  for (let a = 2; a <= 11; a += 0.1) for (let b = 0; b <= 4; b += 0.1) {
+    const r = x => { const l = Math.min(60, a * Math.pow(x, -b)); return l * Math.exp(-l); };
+    let ll = 0; for (const k of nums) ll += Math.log(r(k / c));
+    for (let i = 0; i < B; i++) ll -= r((i + 0.5) / B) * c / B;
+    if (ll > best[0]) best = [ll, a, b];
+  }
+  return [best[1], best[2]];
+}
+
+function diaModel(rounds, round, fac) {
+  // 기준: 올해 마지막 결과에서 이번 라운드까지, 작년의 라운드별 변화를 절반만 얹는다
+  const n = rounds.length, from = n ? n - 1 : 0, to = Math.min(round, DIA_LAST.length) - 1;
+  const base = n ? rounds[n - 1][rounds[n - 1].length - 1] : DIA_LAST[0];
+  const median = base * Math.exp(DIA_STEP * Math.log(DIA_LAST[to] / DIA_LAST[from]));
+  const shapes = [...DIA_SHAPES.map(s => [s, 1]), ...rounds.map(r => [diaShape(r), 2])];
+  const all = shapes.reduce((a, s) => a + s[1], 0), NS = 21, C = [], W = []; let ws = 0;
+  for (let s = 0; s < NS; s++) { const z = -2.5 + 5 * s / (NS - 1), v = Math.exp(-z * z / 2); C.push(median * Math.exp(DIA_SD * z)); W.push(v); ws += v; }
+  const cand = []; for (let k = Math.floor(C[0] * 0.6); k < C[NS - 1]; k++) if (okNumber(k)) cand.push(k);
+  const lnf = cand.map(k => Math.log(numberFactor(fac, k))), P = [], SW = [];
+  for (let s = 0; s < NS; s++) for (const [[a, b], w] of shapes) {
+    const row = new Float32Array(cand.length);
+    for (let j = 0; j < cand.length && cand[j] < C[s]; j++) {
+      const lam = a * Math.pow(cand[j] / C[s], -b);
+      row[j] = Math.exp(-(lam > 1.2 ? Math.max(1, lam - lnf[j] * lam / Math.max(lam - 1, 0.2)) : lam));   // 아무도 안 골랐을 확률
+    }
+    P.push(row); SW.push(W[s] / ws * w / all);
+  }
+  return { cand, P, SW, median, lo: median * Math.exp(-1.2816 * DIA_SD), hi: median * Math.exp(1.2816 * DIA_SD) };
+}
+
+async function diaInit(fac) {
+  const cols = document.querySelector(".cols"), tabs = { gold: $("tabGold"), dia: $("tabDia") };
+  const go = (dia, keep) => {
+    cols.classList.toggle("is-dia", dia);
+    tabs.gold.setAttribute("aria-selected", !dia); tabs.dia.setAttribute("aria-selected", dia);
+    if (!keep) history.replaceState(null, "", dia ? "#dia" : location.pathname + location.search);
+  };
+  tabs.gold.onclick = () => go(false); tabs.dia.onclick = () => go(true);
+  if (location.hash === "#dia") go(true, true);
+  let rounds;
+  try {
+    const res = await fetch("dia.txt?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    rounds = [...(await res.text()).matchAll(/^\s*\d+라운드\s*:(.*)$/gm)].map(x => x[1].match(/\d+/g).map(Number));
+  } catch (e) { $("diaTitle").textContent = "기록을 못 불러왔어요"; return; }
+  const last = DIA_PRIZES.length, round = Math.max(1, diaRound()), n = rounds.length;
+  $("diaRows").innerHTML = DIA_PRIZES.map((p, i) => `<tr${i + 1 === round ? ' class="now"' : ""}><td>${i + 1}</td><td>${p}</td><td>${fmt(DIA_LAST[i])}</td><td>${rounds[i] ? fmt(rounds[i][rounds[i].length - 1]) : i + 1 === round ? "진행 중" : "–"}</td></tr>`).join("");
+  if (n) {
+    const r = rounds[n - 1];
+    $("diaLastTitle").textContent = `${n}라운드 당첨 번호`; $("diaLastNote").textContent = `최저 ${fmt(r[0])} · 커트라인 ${fmt(r[r.length - 1])}`;
+    $("diaNums").innerHTML = r.map(k => `<span>${k}</span>`).join("");
+  }
+  if (round > last) { $("diaTitle").textContent = "이벤트가 끝났어요"; $("diaPrize").textContent = "–"; return; }
+  const m = diaModel(rounds, round, fac), end = START + round * 7 * 864e5 - 9 * 36e5;
+  $("diaTitle").textContent = `${round}라운드 · ${diaDay((round - 1) * 7)} – ${diaDay(round * 7 - 1)}`;
+  $("diaPrize").textContent = `${DIA_PRIZES[round - 1]} 1개`;
+  $("diaMedian").textContent = fmt(m.median);
+  $("diaRange").textContent = `${fmt(m.lo)} – ${fmt(m.hi)} 사이로 보는 중 · ${n}라운드까지 반영` + (n < round - 1 ? " (지난 결과를 기다리는 중)" : "");
+  const btn = $("diaDraw"), sel = $("diaCount"), pad = v => String(v).padStart(2, "0");
+  for (let i = 1; i <= 15; i++) sel.add(new Option(i + "장", i, i === 15, i === 15));
+  const tick = () => {
+    const s = Math.max(0, Math.floor((end - Date.now()) / 1000));
+    $("diaLeft").textContent = s ? `${Math.floor(s / 86400)}일 ${pad(Math.floor(s / 3600) % 24)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}` : "마감 · 새로고침해 주세요";
+    if (!s) btn.disabled = true;
+  };
+  tick(); setInterval(tick, 1000);
+  btn.disabled = false;
+  let nums = [];
+  btn.onclick = () => {
+    const { picks, any } = draw(m, +sel.value, new Set());
+    nums = picks.map(p => p.k); btn.disabled = true; $("diaCopy").hidden = true; $("diaMsg").textContent = "";
+    $("diaPicks").innerHTML = picks.map((p, i) => `<li class="spin" data-k="${p.k}" style="animation-delay:${i * 45}ms"><span class="o">${pad(i + 1)}</span><span class="n">${p.k}</span><span class="p">${(p.p * 100).toFixed(2)}%</span></li>`).join("");
+    const items = [...$("diaPicks").children], still = matchMedia("(prefers-reduced-motion: reduce)").matches, t0 = performance.now();
+    const roll = () => {
+      let left = 0;
+      items.forEach((li, i) => {
+        if (!li.classList.contains("spin")) return;
+        if (still || performance.now() - t0 >= 900 + i * 110) { li.querySelector(".n").textContent = li.dataset.k; li.classList.replace("spin", "stop"); }
+        else { li.querySelector(".n").textContent = 10000 + Math.floor(Math.random() * 90000); left++; }
+      });
+      if (left) { setTimeout(roll, 45); return; }
+      btn.disabled = Date.now() >= end; $("diaCopy").hidden = false; $("diaCopy").textContent = "복사";
+      $("diaMsg").textContent = `${picks.length}장 다 넣으면 하나라도 걸릴 확률 약 ${(any * 100).toFixed(1)}%`;
+    };
+    roll();
+  };
+  $("diaCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText(nums.join("\n")); $("diaCopy").textContent = "복사 완료"; }
+    catch (e) { $("diaCopy").textContent = "복사 실패"; }
+  };
+}
+
 async function main() {
   const side = document.querySelector(".col-side");
   if (window.ResizeObserver) new ResizeObserver(() => side.style.setProperty("--side", side.offsetHeight + "px")).observe(side);
@@ -1099,8 +1277,10 @@ async function main() {
     return;
   }
   render(rounds, m);
+  diaInit(m.fac).catch(() => {});
   // 오늘 진행 중인 회차(한국 시간). 기록이 늦어도 등록은 오늘 회차로 묶는다.
-  const round = Math.min(60, Math.max(rounds.length + 1, Math.floor((Date.now() + 9 * 36e5 - START) / 864e5) + 1));
+  const nowRound = () => Math.min(60, Math.floor((Date.now() + 9 * 36e5 - START) / 864e5) + 1);
+  const round = Math.min(60, Math.max(rounds.length + 1, nowRound()));
   const taken = new Set();
   const showTaken = () => { $("takenCount").textContent = taken.size ? `지금까지 ${fmt(taken.size)}개 등록됨.` : ""; };
   try { (await rpc("vault_taken", { p_round: round })).forEach(k => taken.add(k)); } catch (e) {}
@@ -1112,6 +1292,14 @@ async function main() {
   try { const v = JSON.parse(localStorage.getItem(storeKey));
     if (v && v.rounds) store = v.rounds; else if (v && v.round) store[v.round] = v.nums; } catch (e) {}
   let mine = store[round] || [];
+  const saveMine = () => { store[round] = mine; try { localStorage.setItem(storeKey, JSON.stringify({ rounds: store })); } catch (e) {} };
+  // 등록 요청의 답을 못 받은 번호. 서버에는 들어갔을 수 있어 기억해 두고, 나중에 전부 등록돼 있으면 내 번호로 넣는다.
+  const pendKey = "vault-pending";
+  let pending = null;
+  try { pending = JSON.parse(localStorage.getItem(pendKey)); } catch (e) {}
+  const setPending = v => { pending = v; try { v ? localStorage.setItem(pendKey, JSON.stringify(v)) : localStorage.removeItem(pendKey); } catch (e) {} };
+  if (pending && pending.round !== round) setPending(null);
+  if (pending && pending.nums.every(k => taken.has(k))) { mine = [...new Set([...mine, ...pending.nums])]; saveMine(); setPending(null); }
   loadHistory(rounds).then(hist => { showResults(rounds, hist, store); showHall(rounds, hist, store); });
   const showMine = () => {
     $("mineCard").hidden = !mine.length;
@@ -1185,6 +1373,7 @@ async function main() {
     tick();
   };
   btn.onclick = () => {
+    if (nowRound() > round) { location.reload(); return; }
     const { picks, any } = draw(m, +sel.value, taken);
     last = picks.map(p => p.k);
     $("picks").innerHTML = picks.map((p, i) =>
@@ -1197,20 +1386,45 @@ async function main() {
       reg.hidden = false; reg.disabled = false; reg.textContent = "이 번호로 등록";
     });
   };
+  // 창을 열어 둔 채 자정이 지나면 새 회차로 바꾼다. 화면에 번호가 있으면 옮겨 적는 중일 수 있으니 지우지 않고 안내만 한다.
+  const closeRound = () => {
+    if (!$("stale").querySelector("button")) {
+      $("stale").innerHTML = `자정이 지나 ${round}회차가 끝났어요. 지금 보이는 번호는 더 등록할 수 없으니, 새로고침한 뒤 다시 뽑아 주세요. <button type="button">새로고침</button>`;
+      $("stale").querySelector("button").onclick = () => location.reload();
+      $("stale").hidden = false;
+    }
+    if (last.length && !reg.disabled) $("msg").textContent = `자정이 지나 ${round}회차가 끝났어요. 새로고침한 뒤 다시 뽑아 주세요.`;
+    reg.hidden = true;
+  };
+  const checkDay = () => {
+    if (nowRound() <= round) return false;
+    if (last.length || mine.length || btn.disabled) closeRound(); else location.reload();
+    return true;
+  };
+  setInterval(checkDay, 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDay(); });
   reg.onclick = async () => {
-    if (!last.length) return;
+    if (!last.length || checkDay()) return;
     reg.disabled = true; reg.textContent = "등록 중…";
     let ok;
     try { ok = new Set(await rpc("vault_claim", { p_round: round, p_numbers: last })); }
-    catch (e) { reg.disabled = false; reg.textContent = "이 번호로 등록"; $("msg").textContent = "등록에 실패했어요. 잠깐 뒤에 다시 눌러보세요."; return; }
+    catch (e) {
+      reg.disabled = false; reg.textContent = "이 번호로 등록";
+      if (e.closed) { closeRound(); return; }
+      if (e.status === 400) { $("msg").textContent = "등록에 실패했어요. 새로고침한 뒤 다시 뽑아 주세요."; return; }
+      setPending({ round, nums: last.slice() });
+      $("msg").textContent = "등록됐는지 답을 못 받았어요. 인터넷을 확인하고 다시 눌러 주세요.";
+      return;
+    }
+    // 답을 못 받았던 바로 그 번호들이 이번에 전부 '이미 있음'이면, 앞선 요청이 들어간 것이므로 내 번호다
+    if (pending && pending.nums.join() === last.join()) { if (!ok.size) ok = new Set(last); setPending(null); }
     const lost = last.filter(k => !ok.has(k));
     document.querySelectorAll("#picks li").forEach(li => li.classList.add(ok.has(+li.dataset.k) ? "done" : "lost"));
     last.forEach(k => taken.add(k));
     last = last.filter(k => ok.has(k));
     mine = [...new Set([...mine, ...last])];
-    store[round] = mine;
     for (const k of Object.keys(store)) if (+k < round - 7) delete store[k];
-    try { localStorage.setItem(storeKey, JSON.stringify({ rounds: store })); } catch (e) {}
+    saveMine();
     showMine(); showTaken();
     reg.textContent = "등록 완료";
     $("msg").textContent = lost.length
