@@ -576,7 +576,7 @@ const API = "https://rzmvhnwxwbyxowqgouyw.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_eeUkhCUMxyuCzXC8KHEBGA_bBHw9EeW";     // 공개용 키
 async function rpc(fn, body) {
   const r = await fetch(API + fn, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (!r.ok) { const why = await r.text().catch(() => ""); throw Object.assign(new Error(fn + " " + r.status), { status: r.status, closed: why.includes("round closed") }); }
+  if (!r.ok) { const why = await r.text().catch(() => ""); throw Object.assign(new Error(fn + " " + r.status), { status: r.status, closed: why.includes("round closed"), limit: why.includes("limit reached") }); }
   return r.json();
 }
 const fmt = n => Math.round(n).toLocaleString("ko-KR");
@@ -1411,6 +1411,7 @@ async function main() {
     catch (e) {
       reg.disabled = false; reg.textContent = "이 번호로 등록";
       if (e.closed) { closeRound(); return; }
+      if (e.limit) { $("msg").textContent = "한 인터넷에서 하루에 60개까지만 등록할 수 있어요. 이 번호들은 등록되지 않았어요."; return; }
       if (e.status === 400) { $("msg").textContent = "등록에 실패했어요. 새로고침한 뒤 다시 뽑아 주세요."; return; }
       setPending({ round, nums: last.slice() });
       $("msg").textContent = "등록됐는지 답을 못 받았어요. 인터넷을 확인하고 다시 눌러 주세요.";
