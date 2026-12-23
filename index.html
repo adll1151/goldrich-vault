@@ -316,10 +316,13 @@
   #draw:active { transform: translateY(2px); box-shadow: 0 0 14px rgba(255, 200, 60, .5), inset 0 -2px 0 rgba(122, 79, 26, .4); }
   #hallRows td { word-break: keep-all; }
   #hallRows td:not(:last-child) { white-space: nowrap; }
+  #diaReg { width: 100%; height: 50px; margin-top: 12px; border: 2px solid #6db6ee; border-radius: 12px; background: #0b121c; color: #bfe4ff; font-size: 1rem; font-weight: 800; letter-spacing: .04em; box-shadow: 0 0 14px rgba(110, 185, 245, .25); }
+  #diaReg:hover { background: #12233a; }
+  .dia .mine span { background: #0b121c; border-color: #3d6c96; color: #a9dcff; }
   /* 등록 버튼이 눌릴 수 있을 때만 보이는 안내 */
-  #regFirst { margin: 16px 0 0; padding: 12px 14px; border: 1px solid #b8452a; border-radius: 10px; background: #2a100a; color: #ffc2a8; text-align: center; }
-  #regFirst b { color: #ff8a5c; }
-  #regFirst:has(+ #reg:is([hidden], :disabled)) { display: none; }
+  .reg-first { margin: 16px 0 0; padding: 12px 14px; border: 1px solid #b8452a; border-radius: 10px; background: #2a100a; color: #ffc2a8; text-align: center; }
+  .reg-first b { color: #ff8a5c; }
+  .reg-first:has(+ button:is([hidden], :disabled)) { display: none; }
   #reg { height: 50px; border: 2px solid #d9a441; border-radius: 12px; background: #17100a; font-size: 1rem; font-weight: 800; letter-spacing: .04em; box-shadow: 0 0 14px rgba(255, 200, 60, .25); }
   #reg:hover { background: #2a1c10; box-shadow: 0 0 22px rgba(255, 200, 60, .5); }
   #msg { color: #ffd88a; font-weight: 700; }
@@ -346,7 +349,7 @@
   #tabGold[aria-selected="true"] { background: linear-gradient(#ffe27a, #ffc21f 55%, #e89a0c); border-color: #fff0b0; color: #3b2414; }
   #tabDia[aria-selected="true"] { background: linear-gradient(#e4f6ff, #9bd6ff 55%, #5aa6ea); border-color: #f0fbff; color: #10304f; }
   .cols > div > .dia { display: none; }
-  .cols.is-dia > div > .dia { display: block; }
+  .cols.is-dia > div > .dia:not([hidden]) { display: block; }
   .cols.is-dia > div > section:not(.dia) { display: none; }
   section.draw.dia { border-color: #6db6ee; background: #070b12; }
   section.draw.dia > h2 { color: #10304f; border-bottom-color: #24507a; background: radial-gradient(circle, #fff 2px, rgba(255, 255, 255, 0) 3px) 100% 50% / 16px 16px repeat-x, linear-gradient(#e4f6ff, #9bd6ff 55%, #5aa6ea); background-clip: content-box, border-box; }
@@ -460,8 +463,16 @@
       <button id="diaDraw" type="button" disabled>◆ 번호 뽑기 ◆</button>
     </div>
     <ol class="picks" id="diaPicks"></ol>
+    <p class="reg-first"><b>아직 메이플에 넣지 마세요!</b> 등록부터 해야 다른 분과 겹친 번호를 걸러낼 수 있어요.</p>
+    <button id="diaReg" type="button" hidden>이 번호로 등록</button>
     <p id="diaMsg"></p>
-    <p class="dim hint">23명만 뽑아서 황금 금고보다 훨씬 어려워요. 예상은 올해 결과와 작년 여름 5라운드 결과로 계산해요. <b>번호 등록은 황금 금고만</b> 돼요.</p>
+    <p class="dim hint">23명만 뽑아서 황금 금고보다 훨씬 어려워요. 예상은 올해 결과와 작년 여름 5라운드 결과로 계산해요. <b>뽑기 → 등록 → 메이플에 넣기</b> 순서로 해 주세요. <span id="diaTaken"></span></p>
+  </section>
+
+  <section class="dia" id="diaMineCard" hidden>
+    <h2 id="diaMineTitle">내가 등록한 번호</h2>
+    <div class="mine" id="diaMine"></div>
+    <p class="dim">이 기기에만 저장돼요. 게임에 넣을 때 보고 쓰세요.</p>
   </section>
 
   <section class="draw">
@@ -497,7 +508,7 @@
       <button id="draw" disabled>번호 뽑기</button>
     </div>
     <ol class="picks" id="picks"></ol>
-    <p id="regFirst"><b>아직 메이플에 넣지 마세요!</b> 등록부터 해야 다른 분과 겹친 번호를 걸러낼 수 있어요.</p>
+    <p class="reg-first" id="regFirst"><b>아직 메이플에 넣지 마세요!</b> 등록부터 해야 다른 분과 겹친 번호를 걸러낼 수 있어요.</p>
     <button id="reg" hidden>이 번호로 등록</button>
     <p id="msg"></p>
     <p class="dim hint"><b>뽑기 → 등록 → 메이플에 넣기</b> 순서로 해 주세요. 모두 이 순서를 지키면 여기 쓰는 사람끼리는 안 겹쳐요. <span id="takenCount"></span></p>
@@ -1245,9 +1256,55 @@ async function diaInit(fac) {
     if (!s) btn.disabled = true;
   };
   tick(); setInterval(tick, 1000);
-  btn.disabled = false;
+
+  // 번호 등록: 서버에는 100 + 라운드로 저장해 황금 금고 회차와 섞이지 않게 한다
+  const reg = $("diaReg"), key = "vault-dia", srv = 100 + round, taken = new Set();
+  let store = {}, pending = null, picked = [];
+  try { const v = JSON.parse(localStorage.getItem(key)); if (v) { store = v.rounds || {}; pending = v.pending || null; } } catch (e) {}
+  const save = () => { try { localStorage.setItem(key, JSON.stringify({ rounds: store, pending })); } catch (e) {} };
+  const addMine = nums => { store[round] = [...new Set([...(store[round] || []), ...nums])]; };
+  const show = () => {
+    const mine = store[round] || [];
+    $("diaTaken").textContent = taken.size ? `지금까지 ${fmt(taken.size)}개 등록됨.` : "";
+    $("diaMineCard").hidden = !mine.length;
+    $("diaMineTitle").textContent = `내가 등록한 번호 · 다이아 ${round}라운드 ${mine.length}개`;
+    $("diaMine").innerHTML = mine.map(k => `<span>${k}</span>`).join("");
+  };
+  try { (await rpc("vault_taken", { p_round: srv })).forEach(k => taken.add(k)); } catch (e) {}
+  if (pending && pending.round !== round) pending = null;
+  if (pending && pending.nums.every(k => taken.has(k))) { addMine(pending.nums); pending = null; save(); }   // 답을 못 받았지만 들어가 있던 등록
+  show();
+  const over = () => { reg.hidden = true; $("diaMsg").textContent = `${round}라운드가 끝났어요. 새로고침한 뒤 다시 뽑아 주세요.`; };
+  reg.onclick = async () => {
+    if (!picked.length) return;
+    if (Date.now() >= end) { over(); return; }
+    reg.disabled = btn.disabled = true; reg.textContent = "등록 중…";
+    let ok;
+    try { ok = new Set(await rpc("vault_claim", { p_round: srv, p_numbers: picked })); }
+    catch (e) {
+      reg.disabled = btn.disabled = false; reg.textContent = "이 번호로 등록";
+      if (e.closed) { over(); return; }
+      if (e.limit) { $("diaMsg").textContent = "한 인터넷에서 한 라운드에 60개까지만 등록할 수 있어요. 이 번호들은 등록되지 않았어요."; return; }
+      if (e.status === 400) { $("diaMsg").textContent = "등록에 실패했어요. 새로고침한 뒤 다시 뽑아 주세요."; return; }
+      pending = { round, nums: picked.slice() }; save();
+      $("diaMsg").textContent = "등록됐는지 답을 못 받았어요. 인터넷을 확인하고 다시 눌러 주세요.";
+      return;
+    }
+    if (pending && pending.nums.join() === picked.join()) { if (!ok.size) ok = new Set(picked); pending = null; }   // 앞선 요청이 이미 들어가 있었다
+    document.querySelectorAll("#diaPicks li").forEach(li => li.classList.add(ok.has(+li.dataset.k) ? "done" : "lost"));
+    picked.forEach(k => taken.add(k));
+    const got = picked.filter(k => ok.has(k)), lost = picked.length - got.length;
+    picked = []; addMine(got); save(); show();
+    btn.disabled = false; reg.textContent = "등록 완료";
+    $("diaMsg").textContent = lost
+      ? `${got.length}개 등록 완료. ${lost}개는 방금 다른 분이 먼저 가져가서 뺐어요. 줄 그어진 번호는 빼고 메이플에 넣으세요.`
+      : `${got.length}개 등록 완료! 이제 메이플에 넣으세요.`;
+  };
+
+  btn.disabled = Date.now() >= end;
   btn.onclick = () => {
-    const { picks, any } = draw(m, +sel.value, new Set());
+    const { picks, any } = draw(m, +sel.value, taken);
+    picked = picks.map(p => p.k); reg.hidden = true;
     btn.disabled = true; $("diaMsg").textContent = "";
     $("diaPicks").innerHTML = picks.map((p, i) => `<li class="spin" data-k="${p.k}" style="animation-delay:${i * 45}ms"><span class="o">${pad(i + 1)}</span><span class="n">${p.k}</span><span class="p">${(p.p * 100).toFixed(2)}%</span></li>`).join("");
     const items = [...$("diaPicks").children], still = matchMedia("(prefers-reduced-motion: reduce)").matches, t0 = performance.now();
@@ -1260,6 +1317,7 @@ async function diaInit(fac) {
       });
       if (left) { setTimeout(roll, 45); return; }
       btn.disabled = Date.now() >= end;
+      reg.hidden = btn.disabled; reg.disabled = false; reg.textContent = "이 번호로 등록";
       $("diaMsg").textContent = `${picks.length}장 다 넣으면 하나라도 걸릴 확률 약 ${(any * 100).toFixed(1)}%`;
     };
     roll();
