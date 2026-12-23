@@ -319,7 +319,22 @@
   section.draw .hint { padding: 12px 14px; border: 0; border-left: 3px solid #d9a441; border-radius: 0 8px 8px 0; background: #17100a; color: #c9b38e; }
   section.draw .hint b { color: #ffd23a; }
   /* 오늘의 경품 */
-  section.today { background: #0d0906; border: 2px solid #d9a441; }
+  /* 보조 칸 제목: 번호 뽑기 명판과 한 세트인 어두운 명판 */
+  .col-side > section, section.chart, #mineCard { overflow: hidden; }
+  .col-side > section > h2, .col-side .chart-head, section.chart .chart-head, #mineCard > h2 { height: 40px; margin: -22px -22px 16px; padding: 0 22px; line-height: 39px; background: linear-gradient(#3d2a14, #241709); border-bottom: 1px solid #5a4326; }
+  .col-side > section h2, section.chart h2, #mineCard > h2 { font-weight: 700; letter-spacing: .02em; }
+  /* 분포 차트: 가장 높은 막대만 밝게, 위에 내 번호 표시 */
+  .plot { position: relative; padding-top: 16px; }
+  .bars div { background: #7d5a1e; opacity: 1; }
+  .bars div.top { background: linear-gradient(#ffe27a, #ffb81f); box-shadow: 0 0 12px rgba(255, 200, 60, .6); }
+  .marks { position: absolute; inset: 0; pointer-events: none; }
+  .marks i { position: absolute; top: 0; bottom: 0; width: 1px; background: linear-gradient(rgba(110, 224, 106, .75), rgba(110, 224, 106, .12)); }
+  .marks i::before { content: ""; position: absolute; top: 0; left: -4px; border: 4.5px solid transparent; border-top: 8px solid #6ee06a; border-bottom: 0; }
+  #marksNote { margin-top: 10px; color: #8fd98a; }
+  #marksNote:empty { display: none; }
+  /* 회차 표: 최근 5회차만, 나머지는 펼쳐 보기 */
+  table:not(.all) tr.old { display: none; }
+  #histMore { width: 100%; height: 38px; margin-top: 12px; color: #ffd88a; border-color: #4a3620; }
   .today-main { display: flex; align-items: center; gap: 16px; }
   .today-icon { flex: none; display: grid; place-items: center; width: 92px; height: 92px; border: 1px solid #8a6a2c; border-radius: 14px; background: radial-gradient(circle, #3a2608, #17100a 70%); box-shadow: 0 0 18px rgba(255, 200, 60, .35), inset 0 0 12px rgba(0, 0, 0, .7); }
   .today-icon img { width: 68px; height: 68px; image-rendering: pixelated; filter: drop-shadow(0 0 10px rgba(255, 210, 58, .7)); animation: todayicon 2.4s ease-in-out infinite; }
@@ -330,15 +345,32 @@
   .today-next li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border: 1px solid #3a2a18; border-radius: 10px; background: #17100a; font-size: .6875rem; color: #c9b38e; }
   .today-next img { width: 34px; height: 34px; image-rendering: pixelated; }
   .today-next b { font-weight: 600; color: #ffd88a; }
+  /* 커트라인은 번호 뽑기 칸 안의 윗부분 */
+  section.draw .forecast { margin-bottom: 14px; background: none; border: 0; }
+  /* 다른 사람 1개 당첨 소식은 전광판이 다 말해 주므로 아래 줄은 화면낭독기용으로만 남긴다 */
+  .result.hit:not(.jackpot):not(.miss) > .led-frame.led-frame { margin-bottom: 0; }
+  .result.hit:not(.jackpot):not(.miss) .prize-icon.prize-icon { display: none; }
+  .result.hit:not(.jackpot):not(.miss) > .chips, .result.hit:not(.jackpot):not(.miss) > .dim { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); }
   @media (min-width: 1100px) {
+    /* 1) 낮은 머리띠, 골드리치는 띠 위로 살짝 나온다 */
+    main { padding-top: 44px; }
+    header { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; row-gap: 8px; overflow: visible; min-height: 104px; padding: 14px 190px 14px 26px; }
+    h1 { grid-column: 1 / -1; grid-row: 1; font-size: 2.375rem; }
+    .hero-sub { grid-column: 1; grid-row: 2; margin: 0; }
+    .eyebrow { grid-column: 2; grid-row: 2; justify-self: start; margin: 0; }
+    .hero-npc { width: 128px; right: 28px; }
+    .result.hit, .result.win { padding: 14px; }
+    .forecast .big { margin-top: 6px; font-size: 4.5rem; }
     main { max-width: 1160px; }
     .cols { display: grid; grid-template-columns: minmax(0, 1fr) 436px; gap: 0 24px; align-items: start; }
+    /* 왼쪽이 더 길어지면 오른쪽 단이 스크롤을 따라 내려와 아래 끝을 맞춘다 */
+    .col-side { position: sticky; top: min(0px, calc(100vh - var(--side, 0px) - 16px)); }
     #led { height: 150px; }
     ol.picks { grid-template-columns: repeat(5, 1fr); }
-    ol.picks li { grid-template-columns: 26px 1fr; grid-template-rows: auto auto; height: 64px; padding: 6px 0; }
-    ol.picks .o { grid-row: 1 / span 2; }
-    ol.picks .n { font-size: 1.375rem; line-height: 1.1; }
-    ol.picks .p { padding: 0; font-size: .6875rem; }
+    ol.picks li { grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: center; row-gap: 3px; height: 66px; text-align: center; }
+    ol.picks .o { display: none; }
+    ol.picks .n { font-size: 1.5rem; line-height: 1.1; }
+    ol.picks .p { padding: 0; font-size: .8125rem; font-weight: 500; line-height: 1.2; color: #d3bb8a; }
   }
   @media (prefers-reduced-motion: reduce) { ol.picks li, ol.picks li.stop, .left.soon .digits, .clock .colon, .clock .roll-col, .led-frame, .result.hit, .result.win, .result.jackpot, .result.jackpot .chips span, body.mywin::after, #draw, .today-icon img { animation: none; } }
 </style>
@@ -365,25 +397,24 @@
 
   <div class="cols">
   <div class="col-main">
-  <section class="forecast">
-    <div class="forecast-top">
-      <h2 id="roundTitle">불러오는 중…</h2>
-      <span>예상 커트라인</span>
-    </div>
-    <div class="forecast-main">
-      <div>
-        <div class="big" id="median">–</div>
-        <p id="range"></p>
-      </div>
-      <div class="left" id="left" hidden>
-        <span id="leftLabel">오늘 회차 마감까지</span>
-        <div class="clock" id="leftTime" role="timer"></div>
-      </div>
-    </div>
-  </section>
-
   <section class="draw">
     <h2>번호 뽑기</h2>
+    <div class="forecast">
+      <div class="forecast-top">
+        <h2 id="roundTitle">불러오는 중…</h2>
+        <span>예상 커트라인</span>
+      </div>
+      <div class="forecast-main">
+        <div>
+          <div class="big" id="median">–</div>
+          <p id="range"></p>
+        </div>
+        <div class="left" id="left" hidden>
+          <span id="leftLabel">오늘 회차 마감까지</span>
+          <div class="clock" id="leftTime" role="timer"></div>
+        </div>
+      </div>
+    </div>
     <div class="crowd">
       <div class="crowd-top">
         <label for="crowd">오늘 참가자 (평소 대비)</label>
@@ -409,6 +440,16 @@
     <h2 id="mineTitle">내가 등록한 번호</h2>
     <div class="mine" id="mine"></div>
     <p class="dim">이 기기에만 저장돼요. 게임에 넣을 때 보고 쓰세요.</p>
+  </section>
+
+  <section class="chart">
+    <div class="chart-head">
+      <h2 id="chartTitle">당첨 번호 분포</h2>
+      <span class="dim">막대가 높을수록 당첨 번호가 촘촘</span>
+    </div>
+    <div class="plot"><div class="bars" id="bars"></div><div class="marks" id="marks" aria-hidden="true"></div></div>
+    <div class="axis" id="axis"></div>
+    <p class="dim" id="marksNote"></p>
   </section>
 
   </div>
@@ -444,15 +485,7 @@
       <thead><tr><th>회차</th><th>최저 당첨</th><th>커트라인</th><th>전날 대비</th></tr></thead>
       <tbody id="hist"></tbody>
     </table>
-  </section>
-
-  <section>
-    <div class="chart-head">
-      <h2 id="chartTitle">당첨 번호 분포</h2>
-      <span class="dim">막대가 높을수록 당첨 번호가 촘촘</span>
-    </div>
-    <div class="bars" id="bars"></div>
-    <div class="axis" id="axis"></div>
+    <button id="histMore" type="button" hidden></button>
   </section>
 
   </div>
@@ -664,8 +697,12 @@ function render(rounds, m) {
   $("range").textContent = rangeText(m, n);
   $("hist").innerHTML = rounds.map((r, i) => {
     const c = r[r.length - 1], g = i ? (c / rounds[i - 1][rounds[i - 1].length - 1]).toFixed(2) + "배" : "–";
-    return `<tr><td>${i + 1}회차</td><td>${fmt(r[0])}</td><td>${fmt(c)}</td><td>${g}</td></tr>`;
+    return `<tr${i < n - 5 ? ' class="old"' : ""}><td title="${prizeText(i + 1)}"><span class="ico">${iconOf(i + 1)}</span>${i + 1}회차</td><td>${fmt(r[0])}</td><td>${fmt(c)}</td><td>${g}</td></tr>`;
   }).reverse().join("");
+  const more = $("histMore"), table = $("hist").closest("table");
+  const label = () => { more.textContent = table.classList.contains("all") ? "접기" : `지난 ${n - 5}개 회차 더 보기`; };
+  more.hidden = n <= 5; label();
+  more.onclick = () => { table.classList.toggle("all"); label(); };
   // 최근 회차의 구간별 비율 막대
   const r = rounds[n - 1], to = r[r.length - 1], B = 40;
   let from = r[0];                                  // 당첨의 5%가 지난 지점부터 그린다(앞쪽 긴 꼬리 생략)
@@ -674,14 +711,22 @@ function render(rounds, m) {
     vals.push(densityIn(r, from + (to - from) * b / B, from + (to - from) * (b + 1) / B));
   const mx = Math.max(...vals);
   $("chartTitle").textContent = `${n}회차 당첨 번호 분포`;
-  $("bars").innerHTML = vals.map(v => `<div style="height:${(v / mx * 100).toFixed(1)}%" title="${(v * 100).toFixed(0)}%"></div>`).join("");
+  $("bars").innerHTML = vals.map(v => `<div${v === mx ? ' class="top"' : ""} style="height:${(v / mx * 100).toFixed(1)}%" title="${(v * 100).toFixed(0)}%"></div>`).join("");
   $("axis").innerHTML = `<span>${fmt(from)}</span><span>가장 높은 막대 ${(mx * 100).toFixed(0)}%</span><span>${fmt(to)}</span>`;
+  $("bars").dataset.from = from / to;
   // 기록이 늦었는지 안내 (한국 시간 기준 오늘 회차)
   const todayRound = Math.floor((Date.now() + 9 * 36e5 - START) / 864e5) + 1;
   if (todayRound > next) {
     $("stale").hidden = false;
     $("stale").textContent = `${todayRound - 1}회차 결과가 아직 안 올라왔어요. 지금은 ${n}회차까지만 반영된 추천입니다.`;
   }
+}
+
+// 차트 위에 내 번호 위치를 찍는다. 지난 회차와 오늘은 커트라인이 다르므로 '커트라인의 몇 %' 자리로 옮겨 찍는다.
+function showMarks(nums, cut) {
+  const from = +$("bars").dataset.from, over = nums.filter(k => k > cut).length;
+  $("marks").innerHTML = nums.map(k => `<i style="left:${(Math.min(1, Math.max(0, (k / cut - from) / (1 - from))) * 100).toFixed(1)}%"></i>`).join("");
+  $("marksNote").textContent = nums.length ? `▼ 내 번호 ${nums.length}개 · 오늘 예상 커트라인에 견준 자리` + (over ? ` (${over}개는 예상보다 위라 오른쪽 끝)` : "") : "";
 }
 
 // 회차별 경품(요일마다 같은 순서로 돌아온다). 1회차 = 12/17(목)
@@ -1029,6 +1074,8 @@ function showToday() {
   $("today").hidden = false;
 }
 async function main() {
+  const side = document.querySelector(".col-side");
+  if (window.ResizeObserver) new ResizeObserver(() => side.style.setProperty("--side", side.offsetHeight + "px")).observe(side);
   countdown(); showToday(); setInterval(showToday, 60000);
   const sel = $("count");
   for (let i = 1; i <= 15; i++) sel.add(new Option(i + "장", i, i === 15, i === 15));
@@ -1068,6 +1115,7 @@ async function main() {
     $("mine").innerHTML = mine.map(k => `<span>${k}</span>`).join("");
   };
   showMine();
+  if (mine.length) showMarks(mine, m.median);
 
   const btn = $("draw"), reg = $("reg"); btn.disabled = false;
   let last = [];
@@ -1087,7 +1135,7 @@ async function main() {
     $("range").textContent = rangeText(m, rounds.length);
     if (last.length && !reg.disabled) {           // 아직 등록 안 한 번호는 예전 기준이라 지운다
       spinId++; btn.disabled = false;
-      last = []; $("picks").innerHTML = ""; $("copy").hidden = true; reg.hidden = true;
+      last = []; $("picks").innerHTML = ""; showMarks([], 1); $("copy").hidden = true; reg.hidden = true;
       $("msg").textContent = "참가자 예상이 바뀌었어요. 번호를 다시 뽑아 주세요.";
     }
   };
@@ -1137,10 +1185,11 @@ async function main() {
     last = picks.map(p => p.k);
     $("picks").innerHTML = picks.map((p, i) =>
       `<li data-k="${p.k}" style="animation-delay:${i * 45}ms"><span class="o">${String(i + 1).padStart(2, "0")}</span><span class="n">${p.k}</span><span class="p">${(p.p * kappa * 100).toFixed(1)}%</span></li>`).join("");
-    $("msg").textContent = ""; $("copy").hidden = true; reg.hidden = true;
+    $("msg").textContent = ""; showMarks([], 1); $("copy").hidden = true; reg.hidden = true;
     spin(() => {
       $("msg").textContent = `${picks.length}장 다 넣으면 하나라도 걸릴 확률 약 ${(any * kappa * 100).toFixed(0)}%`;
       $("copy").hidden = false; $("copy").textContent = "복사";
+      showMarks(last, m.median);
       reg.hidden = false; reg.disabled = false; reg.textContent = "이 번호로 등록";
     });
   };
