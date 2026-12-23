@@ -92,7 +92,7 @@
   .result.miss { border: 1px solid #5a4326; animation: none; box-shadow: none; }
   .result.miss .led-frame { animation: none; }
   /* 내 번호가 당첨된 사람만: 화면 가장자리 금빛 + 전면 축하 */
-  body.mywin::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9; animation: edgeglow 1.4s ease-in-out infinite; }
+  body.mywin::after, body.diawin::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9; animation: edgeglow 1.4s ease-in-out infinite; }
   @keyframes edgeglow { 0%, 100% { box-shadow: inset 0 0 60px rgba(255, 200, 60, .28); } 50% { box-shadow: inset 0 0 130px rgba(255, 200, 60, .55); } }
   .mega { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 45%, #6b4109 0, #1a0f05 55%, #070402 100%); cursor: pointer; animation: megain .25s ease-out; }
   .mega.out { opacity: 0; transition: opacity .35s; }
@@ -145,6 +145,119 @@
   .mega button { margin-top: 16px; padding: 10px 28px; border: 1px solid #8a6a2c; border-radius: 999px; background: rgba(13, 9, 6, .7); color: #ffd88a; font: inherit; font-weight: 600; cursor: pointer; }
   .mega button:hover { border-color: #ffd23a; color: #ffd23a; }
   @media (prefers-reduced-motion: reduce) { .mega, .mega * { animation: none !important; } .mega-flash, .mega-icon i, .mega-star { display: none; } }
+  /* 다이아 금고 당첨: 다이아가 빛을 모으다 폭발하고(charge → boom), 번호가 한 자리씩 멈춘 뒤 한 번 더 터진다(lock) */
+  .dm { position: fixed; inset: -50px; z-index: 40; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 42%, #15315c 0, #0a1230 45%, #03040c 100%); color: #eaf7ff; animation: megain .4s ease-out; }
+  /* 화면 전체 지진: 모을 때 점점 세게 → 폭발 때 크게 → 그 뒤로 박자에 맞춰 계속 쿵쿵 */
+  .dm.boom { animation: dmquake 1.5s linear both, dmbeat .86s ease-out 1.5s infinite; }
+  .dm.boom.lock { animation: dmquake2 1.3s linear both, dmbeat .74s ease-out 1.3s infinite; }
+  @keyframes dmquake { 0% { transform: translate(-42px, 26px) rotate(-2deg) scale(1.08); } 6% { transform: translate(40px, -30px) rotate(2deg) scale(1.08); } 12% { transform: translate(-36px, -24px) rotate(-1.8deg) scale(1.07); } 19% { transform: translate(34px, 26px) rotate(1.6deg) scale(1.06); } 27% { transform: translate(-28px, 18px) rotate(-1.4deg) scale(1.05); } 36% { transform: translate(24px, -18px) rotate(1.1deg) scale(1.04); } 46% { transform: translate(-19px, -13px) rotate(-.9deg) scale(1.03); } 57% { transform: translate(14px, 10px) rotate(.6deg); } 69% { transform: translate(-9px, 6px) rotate(-.4deg); } 83% { transform: translate(5px, -4px); } 100% { transform: none; } }
+  @keyframes dmquake2 { 0% { transform: translate(38px, -26px) rotate(2deg) scale(1.1); } 8% { transform: translate(-36px, 26px) rotate(-1.8deg) scale(1.08); } 17% { transform: translate(32px, 20px) rotate(1.5deg) scale(1.06); } 28% { transform: translate(-26px, -18px) rotate(-1.2deg) scale(1.04); } 41% { transform: translate(19px, -12px) rotate(.8deg) scale(1.03); } 56% { transform: translate(-12px, 8px) rotate(-.5deg); } 74% { transform: translate(7px, -4px); } 100% { transform: none; } }
+  @keyframes dmbeat { 0% { transform: scale(1.035) translateY(8px); } 14% { transform: translate(-7px, -5px) rotate(-.35deg) scale(1.02); } 28% { transform: translate(6px, 3px) rotate(.3deg) scale(1.01); } 45%, 100% { transform: none; } }
+  /* 사방에서 튀어나오는 외침 */
+  .dm-shout { position: absolute; z-index: 1; font-size: var(--s); font-weight: 900; white-space: nowrap; color: var(--c); -webkit-text-stroke: 2px #050816; paint-order: stroke fill; text-shadow: 0 0 22px var(--c), 0 5px 0 rgba(0, 0, 0, .65); pointer-events: none; animation: dmshout 1.7s cubic-bezier(.2, 1.6, .4, 1) both; }
+  @keyframes dmshout { 0% { transform: translate(-50%, -50%) rotate(calc(var(--r) * -3)) scale(0); } 18% { transform: translate(-50%, -50%) rotate(var(--r)) scale(1.35); } 28% { transform: translate(-50%, -50%) rotate(calc(var(--r) * -.4)) scale(1); } 40% { transform: translate(-50%, -50%) rotate(var(--r)) scale(1.12); } 75% { transform: translate(-50%, -50%) rotate(var(--r)) scale(1.05); opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(var(--r)) scale(1.9); opacity: 0; } }
+  /* 주인공을 비추는 무대 조명 */
+  .dm-spot { position: absolute; top: -12%; width: 34vmax; height: 130vmax; margin-left: -17vmax; background: linear-gradient(var(--c), transparent 72%); clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%); opacity: .3; will-change: transform; transform-origin: 50% 0; animation: dmspot var(--t) ease-in-out infinite alternate; }
+  @keyframes dmspot { from { transform: rotate(var(--a)); } to { transform: rotate(var(--b)); } }
+  .dm-hero { display: inline-block; margin: 2px 0 0; padding: 4px 26px; border-radius: 10px; background: linear-gradient(90deg, #ff4fa3, #ffb81f, #ff4fa3) 0 0 / 200% 100%; color: #fff; font-size: 1.75rem; font-weight: 900; letter-spacing: .04em; text-shadow: 0 3px 0 rgba(90, 0, 50, .6); box-shadow: 0 0 34px rgba(255, 90, 170, .9); animation: dmhero .43s ease-in-out infinite alternate, megashine 1.4s linear infinite; }
+  @keyframes dmhero { from { transform: rotate(-2.2deg) scale(1); } to { transform: rotate(2.2deg) scale(1.1); } }
+  body:has(.dm:not(.out).boom) main { visibility: hidden; }
+  .dm.out { animation: none !important; opacity: 0; transition: opacity .35s; }
+  .dm canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .dm svg { display: block; width: 100%; overflow: visible; }
+  .dm-charge { position: relative; z-index: 1; width: min(300px, 34vh); text-align: center; }
+  .dm-open { display: block; width: 100%; height: auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; outline: none; }
+  .dm-open svg { transform: scale(var(--z, .78)); filter: brightness(var(--l, .6)) drop-shadow(0 0 var(--g, 10px) #5fb8ff); transition: transform .18s cubic-bezier(.2, 2.4, .4, 1), filter .2s; }
+  .dm .dm-open:is(:hover, :focus-visible, :active) { background: none; border: 0; outline: none; }
+  .dm-open:is(:hover, :focus-visible) svg { filter: brightness(calc(var(--l, .6) + .2)) drop-shadow(0 0 40px #8fd3ff); }
+  .dm-open .shake { animation: dmtremble var(--v, .5s) linear infinite; }
+  @keyframes dmtremble { 0%, 100% { transform: none; } 20% { transform: translate(-3px, 2px) rotate(-.8deg); } 40% { transform: translate(4px, -2px) rotate(.9deg); } 60% { transform: translate(-4px, -2px) rotate(-.6deg); } 80% { transform: translate(3px, 3px) rotate(.7deg); } }
+  .dm.h1 .dm-charge { --z: .9; --l: .85; --g: 34px; --v: .3s; }
+  .dm.h2 .dm-charge { --z: 1.05; --l: 1.15; --g: 60px; --v: .17s; }
+  .dm.h3 .dm-open svg { transform: scale(1.7); filter: brightness(3) drop-shadow(0 0 90px #fff); transition: transform 1.05s cubic-bezier(.7, 0, .9, .4), filter 1.05s ease-in; }
+  .dm.h3 .dm-charge { --v: .09s; }
+  .dm-crack { fill: none; stroke: #fff; stroke-width: 3.5; stroke-linejoin: round; filter: drop-shadow(0 0 6px #fff); opacity: 0; }
+  .dm.h1 .dm-crack.c1, .dm.h2 .dm-crack.c1, .dm.h2 .dm-crack.c2, .dm.h3 .dm-crack { opacity: 1; }
+  .dm-charge p { margin-top: 48px; font-size: 2rem; font-weight: 800; letter-spacing: .1em; color: #fff; text-shadow: 0 0 20px #5fb8ff; white-space: nowrap; animation: dmcall .5s ease-in-out infinite alternate; translate: calc((min(300px, 34vh) - 100%) / 2); width: max-content; }
+  @keyframes dmcall { to { transform: scale(1.1); } }
+  .dm-main, .dm-fx, .dm.boom .dm-charge { display: none; }
+  .dm.boom .dm-main { display: block; position: relative; z-index: 2; text-align: center; animation: megashake .9s ease-out; }
+  .dm.boom .dm-fx { display: block; position: absolute; inset: 0; pointer-events: none; }
+  .dm.lock .dm-main { animation: dmkick .55s ease-out; }
+  @keyframes dmkick { 0% { transform: scale(1); } 25% { transform: scale(1.09); } 55% { transform: scale(.98); } 100% { transform: scale(1); } }
+  .dm-rays { position: absolute; left: 50%; top: 42%; width: 136vmax; height: 136vmax; margin: -68vmax 0 0 -68vmax; will-change: transform; background: repeating-conic-gradient(rgba(120, 205, 255, .24) 0 7deg, transparent 7deg 15deg, rgba(196, 140, 255, .2) 15deg 21deg, transparent 21deg 30deg, rgba(255, 255, 255, .16) 30deg 33deg, transparent 33deg 45deg); animation: rays 16s linear infinite; }
+  .dm-rays.r2 { background: repeating-conic-gradient(rgba(255, 150, 230, .15) 0 3deg, transparent 3deg 24deg); animation: rays 9s linear infinite reverse; }
+  .dm-ring { position: absolute; left: 50%; top: 42%; width: 40vmin; height: 40vmin; margin: -20vmin 0 0 -20vmin; border: 10px solid #dff3ff; border-radius: 50%; box-shadow: 0 0 60px #7cc8ff, inset 0 0 60px #7cc8ff; opacity: 0; animation: dmring 1.3s cubic-bezier(.1, .7, .3, 1) calc(var(--i) * .16s) both; }
+  .dm.lock .dm-ring { animation-name: dmring2; }
+  @keyframes dmring { from { transform: scale(.05); opacity: 1; } to { transform: scale(7); opacity: 0; } }
+  @keyframes dmring2 { from { transform: scale(.05); opacity: 1; } to { transform: scale(7); opacity: 0; } }
+  .dm-flash { position: absolute; inset: 0; z-index: 3; background: #fff; opacity: 0; pointer-events: none; }
+  .dm.boom .dm-flash { animation: dmflash 1.1s ease-out both; }
+  .dm.lock .dm-flash { animation: dmflash2 .7s ease-out both; }
+  @keyframes dmflash { from { opacity: 1; } 25% { opacity: .9; } to { opacity: 0; } }
+  @keyframes dmflash2 { from { opacity: .65; } to { opacity: 0; } }
+  .dm .mega-tape.t { top: 76px; }
+  .dm .mega-tape.b { bottom: 76px; }
+  .dm .mega-tape { background: linear-gradient(#f4fbff, #9bd6ff 60%, #5aa6ea); box-shadow: 0 0 34px rgba(110, 190, 255, .8); }
+  .dm .mega-tape span { color: #0d2c50; }
+  .dm .mega-star { color: #fff; text-shadow: 0 0 14px #7cc8ff; }
+  .dm-top { font-size: 1.375rem; font-weight: 800; letter-spacing: .06em; color: #bfe4ff; text-shadow: 0 0 12px #5fb8ff; }
+  .dm-word { margin: 4px 0 0; padding: 0 .1em; font-size: min(9.5rem, 18vh, 88vw / var(--n, 6)); font-weight: 900; line-height: 1.1; white-space: nowrap; z-index: 0; animation: megaword .6s cubic-bezier(.2, 1.4, .4, 1) both, megapulse .8s ease-in-out .7s infinite; }
+  .dm-word span { display: inline-block; background: linear-gradient(110deg, #fff 0, #8fd3ff 14%, #c79bff 28%, #fff 36%, #ff9be0 48%, #8fd3ff 62%, #fff 72%, #7ef0e0 86%, #fff 100%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: megashine 1.8s steps(30) infinite; }
+  .dm-word { position: relative; }
+  .dm-word::before { content: attr(data-t); position: absolute; inset: 0; z-index: -1; padding: 0 .1em; color: #16406e; text-shadow: 0 6px 0 #16406e, 0 0 34px rgba(120, 205, 255, .95); }
+  .dm-gem { position: relative; width: min(190px, 20vh); margin: 6px auto 0; animation: dmgem 2.4s ease-in-out infinite; }
+  .dm-gem::before { content: ""; position: absolute; inset: -45%; background: radial-gradient(circle, rgba(190, 232, 255, .85) 0, rgba(120, 190, 255, .35) 38%, transparent 68%); }
+  .dm-gem svg { position: relative; }
+  @keyframes dmgem { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-14px) rotate(4deg) scale(1.07); } }
+  .dm-rank { margin-top: 14px; font-size: 1.5rem; font-weight: 800; color: #fff; text-shadow: 0 0 14px #5fb8ff; }
+  .dm-rank b { font-size: 2rem; color: #ffe27a; text-shadow: 0 0 18px rgba(255, 210, 58, .9); }
+  /* 깨진 다이아에서 나온 물품 */
+  .dm-item { position: relative; width: 156px; margin: 26px auto 22px; animation: dmitem .9s cubic-bezier(.2, 1.7, .4, 1) .15s both; }
+  .dm-item::before { content: ""; position: absolute; inset: -45%; background: radial-gradient(circle, rgba(255, 255, 255, .85) 0, rgba(255, 226, 150, .5) 26%, rgba(120, 190, 255, .22) 48%, transparent 68%); animation: dmitemglow .74s ease-out infinite; }
+  .dm-item img { position: relative; display: block; width: 156px; height: 156px; border-radius: 12px; image-rendering: pixelated; outline: 3px solid #fff3c4; box-shadow: 0 0 0 8px rgba(255, 200, 80, .55), 0 0 50px rgba(255, 220, 130, .95), 0 14px 34px rgba(0, 0, 0, .6); animation: dmitemfloat 2.2s ease-in-out infinite alternate; }
+  @keyframes dmitem { 0% { transform: scale(0) rotate(-200deg); } 100% { transform: none; } }
+  @keyframes dmitemglow { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
+  @keyframes dmitemfloat { from { transform: translateY(5px) rotate(-2.5deg); } to { transform: translateY(-5px) rotate(2.5deg); } }
+  .dm-prize { margin-top: 4px; font-size: min(2.125rem, 3.4vw); font-weight: 900; color: #a9dcff; text-shadow: 0 0 20px rgba(120, 205, 255, .9), 0 3px 0 #16406e; }
+  .dm-nums { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 26px; margin-top: 16px; }
+  .dm-num { display: flex; gap: 6px; }
+  .dm-num i { display: grid; place-items: center; width: 52px; height: 66px; border: 2px solid #3d6c96; border-radius: 10px; background: #060b18; font-style: normal; font-size: 2.5rem; font-weight: 900; color: #d9a8ff; }
+  .dm-num i.on { border-color: #dff3ff; color: #fff; background: linear-gradient(#2f6ca8, #123a66); box-shadow: 0 0 22px rgba(140, 215, 255, .9); animation: dmdigit .3s cubic-bezier(.2, 1.8, .4, 1); }
+  @keyframes dmdigit { from { transform: scale(1.7); } }
+  .dm-num.many i { width: 40px; height: 52px; font-size: 1.875rem; }
+  .dm-odds { margin-top: 12px; font-size: 1rem; font-weight: 600; color: #9fc4e2; }
+  /* 화면을 뚫고 날아오는 글자와 색 물결 */
+  .dm-fly { position: absolute; left: 50%; top: 46%; z-index: 3; font-size: 9rem; font-weight: 900; white-space: nowrap; color: #fff; -webkit-text-stroke: 5px #1b0b3a; paint-order: stroke fill; text-shadow: 0 0 40px #ff7fd0, 0 0 90px #8fd3ff; pointer-events: none; animation: dmfly 1.25s cubic-bezier(.5, 0, .9, .5) both; }
+  @keyframes dmfly { 0% { transform: translate(-50%, -50%) scale(.05) rotate(-14deg); opacity: 0; } 15% { opacity: 1; } 55% { transform: translate(-50%, -50%) scale(1) rotate(3deg); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(9) rotate(10deg); opacity: 0; } }
+  .dm-tint { position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, #b0247e 0, #4a1a9c 45%, #0b2a6b 100%); opacity: 0; will-change: opacity; animation: dmtint 2.6s ease-in-out infinite alternate; }
+  @keyframes dmtint { to { opacity: .6; } }
+  .dm-main button, .dm-mute { margin-top: 14px; padding: 11px 34px; border: 1px solid #8fd3ff; border-radius: 999px; background: rgba(6, 11, 24, .8); color: #dff3ff; font: inherit; font-weight: 700; cursor: pointer; visibility: hidden; }
+  .dm.lock .dm-main button, .dm-mute { visibility: visible; }
+  .dm-mute { position: absolute; right: 80px; bottom: 136px; z-index: 4; margin: 0; padding: 9px 18px; }
+  .dm-mute[hidden] { display: none; }
+  .dm-main button:hover, .dm-mute:hover { background: #1a3f69; }
+  /* 3D 연출이 켜졌을 때: 그림으로 흉내 낸 배경은 끄고, 글자는 금속 느낌으로 */
+  .dm.gl { background: #02030c; }
+  .dm.gl .dm-tint, .dm.gl .dm-rays, .dm.gl .dm-spot, .dm.gl .dm-ring, .dm.gl .mega-star, .dm.gl .dm-gem svg, .dm.gl .dm-gem::before, .dm.gl .mega-tape { display: none; }
+  .dm.gl .dm-open svg { opacity: 0; }
+  .dm.gl .dm-gem { height: min(230px, 25vh); }
+  .dm.gl .dm-charge p { margin-top: min(150px, 16vh); font-size: 2.25rem; }
+  .dm.gl .dm-word span { background: linear-gradient(105deg, transparent 42%, #fff 50%, transparent 58%) 0 0 / 300% 100%, linear-gradient(180deg, #fff 8%, #e3f4ff 34%, #8ccbff 49%, #2f74c8 52%, #a9dcff 72%, #fff 92%); -webkit-background-clip: text; background-clip: text; }
+  .dm.gl .dm-word::before { color: #0a2145; text-shadow: 0 2px 0 #0d2b58, 0 5px 0 #081a38, 0 10px 26px rgba(0, 0, 0, .7), 0 0 44px rgba(110, 195, 255, .75); }
+  .dm.gl .dm-hero { padding: 7px 30px; border: 1px solid #fff0b8; border-radius: 999px; background: linear-gradient(180deg, #fff6cf, #f5c64a 48%, #c98a12 52%, #f7d772); color: #3a2203; text-shadow: 0 1px 0 rgba(255, 255, 255, .55); box-shadow: 0 0 36px rgba(255, 200, 80, .6), 0 6px 18px rgba(0, 0, 0, .5); font-size: 1.5rem; animation: dmherogl .74s ease-out infinite; }
+  @keyframes dmherogl { 0% { transform: scale(1.12); } 40%, 100% { transform: scale(1); } }
+  .dm.gl :is(.dm-top, .dm-rank, .dm-odds) { text-shadow: 0 2px 10px #000, 0 0 16px rgba(80, 160, 255, .7); }
+  .dm.gl .dm-prize { color: #fff; text-shadow: 0 2px 12px #000, 0 0 26px rgba(110, 195, 255, .95); }
+  .dm.gl .dm-num i.on { border-color: rgba(255, 255, 255, .85); background: linear-gradient(180deg, rgba(210, 238, 255, .5), rgba(70, 130, 210, .28) 48%, rgba(20, 50, 110, .55) 52%, rgba(120, 180, 250, .4)); box-shadow: 0 0 26px rgba(120, 200, 255, .8), inset 0 0 14px rgba(255, 255, 255, .35); text-shadow: 0 2px 8px rgba(0, 20, 60, .9); }
+  .dm.gl .dm-shout { font-style: italic; color: transparent; background: linear-gradient(180deg, #fff 20%, var(--c) 60%, #fff 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: 0; text-shadow: none; }
+  .dm.gl .dm-fly { font-style: italic; color: transparent; -webkit-text-stroke: 2px rgba(225, 243, 255, .95); text-shadow: none; }
+  .dm.gl.boom .dm-flash, .dm.gl.lock .dm-flash { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .dm, .dm.boom, .dm *, .dm.boom .dm-main, .dm.boom .dm-flash { animation: none !important; } .dm-spot { display: none; } .dm-ring, .dm .mega-star, .dm-tint { display: none; } }
+  #diaWin { margin-bottom: 14px; padding: 14px 16px; border: 2px solid #dff3ff; border-radius: 12px; background: linear-gradient(110deg, #1b4a7a, #3b2f7a, #1b4a7a); color: #fff; font-weight: 800; text-align: center; box-shadow: 0 0 26px rgba(120, 205, 255, .7); }
+  #diaWin[hidden] { display: none; }
+  #diaWin button { margin-left: 10px; padding: 4px 12px; border: 1px solid #8fd3ff; border-radius: 999px; background: rgba(6, 11, 24, .6); color: #dff3ff; font-size: .8125rem; }
+  .dia-nums span.hit { background: linear-gradient(#fff3a8, #ffc21f); color: #5a2a00; box-shadow: 0 0 14px rgba(255, 210, 58, .9); }
   /* 잭팟: 여러 개가 한꺼번에 당첨됐을 때 */
   .result.jackpot { animation: jackglow 1.2s linear infinite, jackshake .5s ease-out 1; }
   @keyframes jackglow { 0% { border-color: #ffd23a; box-shadow: 0 0 44px rgba(255, 210, 58, .8); } 25% { border-color: #ff5fb0; box-shadow: 0 0 54px rgba(255, 95, 176, .75); } 50% { border-color: #6ee06a; box-shadow: 0 0 44px rgba(110, 224, 106, .7); } 75% { border-color: #5fb8ff; box-shadow: 0 0 54px rgba(95, 184, 255, .75); } 100% { border-color: #ffd23a; box-shadow: 0 0 44px rgba(255, 210, 58, .8); } }
@@ -456,6 +569,7 @@
         <div class="left"><span>라운드 마감까지</span><b id="diaLeft" role="timer"></b></div>
       </div>
     </div>
+    <p id="diaWin" hidden></p>
     <p class="dia-prize">이번 경품 <b id="diaPrize"></b></p>
     <div class="controls">
       <label for="diaCount">티켓 수</label>
@@ -935,7 +1049,7 @@ function showResults(rounds, hist, store) {
   if (queue.length) {
     try { localStorage.setItem("vault-cheered", JSON.stringify([...new Set([...cheered, ...queue.map(q => q[0])])])); } catch (e) {}
     if (!myWins.length) { confetti(); fireworks(15000); }                 // 지난 회차 당첨만 있을 때도 축포는 쏜다
-    const next = () => { const q = queue.shift(); if (q) megaWin(q[0], q[1], q[2], () => setTimeout(next, 450)); };
+    const next = () => { if (document.querySelector(".dm")) { setTimeout(next, 500); return; } const q = queue.shift(); if (q) megaWin(q[0], q[1], q[2], () => setTimeout(next, 450)); };
     next();
   }
 }
@@ -1036,11 +1150,20 @@ function ledBoard(msg) {
   }
   clearInterval(LED.timer);
   draw();
-  if (!still) LED.timer = setInterval(() => { if (!document.hidden) { f++; shift++; if (shift >= bot.total) shift -= bot.total; draw(); } }, 34);
+  if (!still) LED.timer = setInterval(() => { if (!document.hidden && !document.querySelector(".dm")) { f++; shift++; if (shift >= bot.total) shift -= bot.total; draw(); } }, 34);
 }
 let ledResize = 0;
 addEventListener("resize", () => { clearTimeout(ledResize); ledResize = setTimeout(() => { if (LED.msg && !$("result").hidden) ledBoard(LED.msg); }, 200); });
-function ledShow(msg) { (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => ledBoard(msg)); }
+// 다이아 당첨이 나온 라운드가 최근이면 그 소식을 윗줄에 걸고, 황금 금고 소식과 번갈아 띄운다
+function ledDia(n, wins, rank) {
+  LED.dia = { top: [`◆ 다이아 금고 ${n}라운드 당첨 배출 ◆`, `◆ 다이아 ${n}라운드 당첨 배출 ◆`, `◆ 다이아 당첨 ◆`], parts: [[`여기서 뽑은 번호가 다이아 금고 ${DIA_PRIZES[n - 1]} 당첨!`, "#8fd3ff"], [wins.map(k => `${k} (23명 중 ${rank.get(k)}번째)`).join("  "), "#ffffff"]] };
+  if (LED.base) ledShow(LED.base);
+}
+function ledShow(msg) {
+  LED.base = msg;
+  if (LED.dia) msg = { jackpot: true, top: LED.dia.top, first: msg.top, parts: [...LED.dia.parts, ...msg.parts] };
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => ledBoard(msg));
+}
 
 // 잭팟 불꽃놀이: 화면 위쪽에서 9초 동안 터진다 (움직임 줄이기 설정이면 생략)
 function fireworks(dur = 8200) {
@@ -1059,6 +1182,7 @@ function fireworks(dur = 8200) {
     }
   };
   const step = now => {
+    if (document.querySelector(".dm")) { ctx.clearRect(0, 0, cv.width, cv.height); parts = []; if (now - t0 < dur) setTimeout(() => requestAnimationFrame(step), 500); else { removeEventListener("resize", fit); cv.remove(); } return; }   // 다이아 축하에 가려진 동안은 쉰다
     const t = now - t0;
     if (t < dur && now - last > 280) { burst(); if (Math.random() < .5) burst(); last = now; }
     ctx.clearRect(0, 0, cv.width, cv.height);
@@ -1131,6 +1255,192 @@ function megaWin(n, wins, rank, onClose) {
   };
   requestAnimationFrame(step);
 }
+// 다이아 금고 당첨자에게만: 다이아가 빛을 모으다 폭발하는 전면 축하. 라운드마다 한 번만 뜬다.
+const GEM = [["50,10 100,10 70,60", "#dff3ff"], ["100,10 130,60 70,60", "#ffffff"], ["100,10 150,10 130,60", "#b9e2ff"], ["50,10 10,60 70,60", "#9bd6ff"], ["150,10 190,60 130,60", "#7cc0f5"], ["10,60 70,60 100,165", "#6db6ee"], ["70,60 130,60 100,165", "#c4e8ff"], ["130,60 190,60 100,165", "#4a93d6"]];
+const gemSvg = () => `<svg viewBox="0 0 200 170" aria-hidden="true">${GEM.map(([p, c], i) => `<polygon points="${p}" fill="${c}" stroke="#f4fbff" stroke-width="1.5" stroke-linejoin="round" style="--i:${i}"/>`).join("")}</svg>`;
+// 축하 소리: 파일 없이 브라우저가 바로 만들어 낸다. 사람이 다이아를 눌렀을 때만 켜진다.
+function diaSound() {
+  const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+  const ac = new A(), master = ac.createGain(), comp = ac.createDynamicsCompressor();
+  master.gain.value = .32; master.connect(comp); comp.connect(ac.destination);
+  const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  const tone = (type, f0, f1, at, dur, vol) => {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+  };
+  const noise = (type, f0, f1, at, dur, vol, rise) => {
+    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime + at;
+    n.buffer = buf; n.loop = true; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    if (rise) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur); } else { g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); }
+    n.connect(f); f.connect(g); g.connect(master); n.start(t); n.stop(t + dur + .02);
+  };
+  const glass = (count, at) => { for (let i = 0; i < count; i++) { const f = 1800 + Math.random() * 4200; tone("triangle", f, f, at + Math.random() * .3, .25 + Math.random() * .35, .16); } };
+  const CH = [[523, 659, 784], [440, 523, 659], [349, 440, 523], [392, 494, 587]];
+  let loop = 0, bar = 0;
+  return {
+    hit: k => { noise("lowpass", 1400, 90, 0, .4, .9); tone("sine", 150, 38, 0, .45, 1); glass(5 + k * 4, 0); },
+    rise: () => { tone("sawtooth", 90, 1300, 0, 1.05, .22); noise("highpass", 400, 5000, 0, 1.05, .5, true); },
+    boom: () => { noise("lowpass", 5000, 50, 0, 2, 1.2); tone("sine", 110, 26, 0, 1.7, 1.3); glass(26, .05); [523, 659, 784, 1047, 1319].forEach((f, i) => { tone("sawtooth", f, f, .25 + i * .1, 1.1, .17); tone("square", f / 2, f / 2, .25 + i * .1, .9, .08); }); },
+    tick: i => tone("square", 440 * Math.pow(2, i * 2 / 12), 440 * Math.pow(2, i * 2 / 12), 0, .14, .22),
+    party: () => { if (loop) return; const beat = () => {   // 닫을 때까지 이어지는 신나는 박자 (45초 뒤에는 조용해진다)
+        if (bar >= 60) { clearInterval(loop); return; }
+        const c = CH[Math.floor(bar / 2) % 4]; tone("sine", 140, 42, 0, .24, .9); noise("highpass", 6000, 8000, .185, .05, .25); noise("highpass", 1800, 3500, .37, .14, .4); noise("highpass", 6000, 8000, .555, .05, .25);
+        [0, 1, 2, 1].forEach((j, i) => tone("sawtooth", c[j] * (i === 3 ? 2 : 1), c[j] * (i === 3 ? 2 : 1), i * .185, .17, .13)); tone("triangle", c[0] / 4, c[0] / 4, 0, .6, .5); bar++; };
+      beat(); loop = setInterval(beat, 740); },
+    mute: on => { master.gain.value = on ? 0 : .32; },
+    stop: () => { clearInterval(loop); master.gain.linearRampToValueAtTime(0, ac.currentTime + .3); setTimeout(() => ac.close(), 400); },
+  };
+}
+function megaDia(n, wins, rank, onClose, makeFx) {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches, multi = wins.length > 1;
+  const prize = DIA_SHORT[n - 1], word = `${prize} ${multi ? `${wins.length}개 당첨!!` : "당첨!"}`;
+  const wide = [...word].reduce((a, c) => a + (c === " " ? .28 : /[가-힣]/.test(c) ? .94 : .62), .3).toFixed(2);   // 글자 폭 어림값: 이름이 길면 글자를 줄인다
+  const el = document.createElement("div");
+  el.className = "dm charge"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", `다이아 금고 ${n}라운드 당첨 축하: ${wins.join(", ")}`);
+  const spots = [[12, "#7cc8ff", -38, 4, 1.3], [34, "#ff7fd0", -24, 22, 1.7], [66, "#ffe27a", 24, -22, 1.5], [88, "#b48cff", 38, -4, 1.9]].map(([x, c, a, b, t]) => `<div class="dm-spot" style="left:${x}%;--c:${c};--a:${a}deg;--b:${b}deg;--t:${t}s"></div>`).join("");
+  const tape = `<span>${("◆ JACKPOT ◆ " + prize + " 당첨 ◆ 단 23명 ◆ 축하합니다 ").repeat(10)}</span>`;
+  const stars = Array.from({ length: 22 }, () => `<b class="mega-star" style="left:${(Math.random() * 96 + 2).toFixed(1)}%;top:${(Math.random() * 92 + 4).toFixed(1)}%;animation-delay:${(Math.random() * 1.2).toFixed(2)}s;font-size:${(1 + Math.random() * 2.2).toFixed(2)}rem">✦</b>`).join("");
+  el.innerHTML = `<div class="dm-fx" aria-hidden="true"><div class="dm-tint"></div><div class="dm-rays"></div><div class="dm-rays r2"></div>${spots}${stars}<div class="mega-tape t">${tape}</div><div class="mega-tape b">${tape}</div><div class="dm-ring" style="--i:0"></div><div class="dm-ring" style="--i:1"></div><div class="dm-ring" style="--i:2"></div></div>
+    <canvas aria-hidden="true"></canvas>
+    <div class="dm-charge"><button type="button" class="dm-open" aria-label="다이아 깨기"><div class="shake">${gemSvg().replace("</svg>", `<polyline class="dm-crack c1" points="104,8 92,34 108,52 88,78 97,96"/><polyline class="dm-crack c2" points="10,60 44,72 60,64 88,78 118,70 150,84 190,60"/><polyline class="dm-crack c3" points="97,96 84,118 104,132 100,165"/><polyline class="dm-crack c3" points="150,10 136,36 146,56 118,70"/></svg>`)}</div></button><p>다이아를 눌러 깨세요!</p></div>
+    <button type="button" class="dm-mute" hidden>소리 끄기</button>
+    <div class="dm-main"><p class="dm-top">다이아 금고 ${n}라운드 · 내 번호${multi ? ` ${wins.length}개` : ""}</p>
+      <p class="dm-word" style="--n:${wide}" data-t="${word}"><span>${word}</span></p>
+      <p class="dm-hero">오늘의 주인공 등장!!</p>
+      <div class="dm-item"><img src="icons/dia${n}.png" width="156" height="156" alt="${DIA_PRIZES[n - 1]}"></div>
+      <p class="dm-rank">${multi ? `단 23자리 중 <b>${wins.length}자리</b>를 차지했어요` : `단 23명 중 <b>${rank.get(wins[0])}번째</b> 주인공`}</p>
+      ${DIA_PRIZES[n - 1] === prize ? "" : `<p class="dm-prize">${DIA_PRIZES[n - 1]}</p>`}
+      <div class="dm-nums">${wins.map(k => `<div class="dm-num${multi ? " many" : ""}" aria-label="${k}">${[...String(k)].map(d => `<i data-d="${d}">${still ? d : 0}</i>`).join("")}</div>`).join("")}</div>
+      <p class="dm-odds">황금 금고는 1,000명, 여기는 23명. 보상은 게임 이벤트 리스트에서 받으세요.</p>
+      <button type="button" class="dm-close">닫기</button></div>
+    <div class="dm-flash" aria-hidden="true"></div>`;
+  let open = true, boomed = false, timer = 0, hits = 0, idle = 0, party = 0, fx = null, snd = null, muted = false;
+  const close = () => { if (!open) return; open = false; [timer, idle].forEach(clearTimeout); clearInterval(party); if (snd) snd.stop(); if (fx) setTimeout(() => fx.dispose(), 380); el.classList.add("out"); removeEventListener("keydown", onKey); setTimeout(() => { el.remove(); if (onClose) onClose(); }, 380); };
+  const onKey = e => { if (e.key === "Escape") close(); };
+  el.querySelector(".dm-close").onclick = close; addEventListener("keydown", onKey);
+  document.body.appendChild(el); el.querySelector(".dm-open").focus({ preventScroll: true });
+  if (still) { el.classList.replace("charge", "boom"); el.classList.add("lock"); el.querySelectorAll(".dm-num i").forEach(i => i.classList.add("on")); el.querySelector(".dm-close").focus(); return; }
+
+  // 3D 연출. 안 되는 PC 에서는 아래의 가벼운 그림 버전이 대신한다.
+  if (makeFx) { const g = document.createElement("canvas"); g.className = "dm-gl"; el.prepend(g); try { fx = makeFx(g); el.classList.add("gl"); } catch (e) { fx = null; g.remove(); } }
+  const gl = fx ? " gl" : "";
+
+  // 보석 조각은 색마다 한 번만 그려 두고 찍어 낸다
+  const cv = el.querySelector("canvas:not(.dm-gl)"), ctx = cv.getContext("2d");
+  const K = .7; let vw = 0, vh = 0, q = 1;   // 캔버스는 70% 크기로 그려 늘린다. q: 느린 PC 에서 줄어드는 조각 양
+  const fit = () => { vw = innerWidth + 100; vh = innerHeight + 100; cv.width = Math.round(vw * K); cv.height = Math.round(vh * K); };
+  fit(); addEventListener("resize", fit);
+  const sprites = [0, 45, 90, 250, 140].map((hue, i) => {
+    const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = c.height = 48; g.scale(.24, .24); g.translate(0, 14);
+    if (i) g.filter = `hue-rotate(${hue}deg) saturate(1.5)`;
+    for (const [pts, color] of GEM) { g.fillStyle = color; g.beginPath(); pts.split(" ").forEach((q, j) => { const [x, y] = q.split(","); j ? g.lineTo(+x, +y) : g.moveTo(+x, +y); }); g.fill(); }
+    return c;
+  });
+  let gems = [], sparks = [], bolts = [], tick = 0, last = performance.now();
+  const gem = (x, y, vx, vy, r) => { if (gems.length < 300 * q) gems.push({ x, y, vx, vy, r, a: Math.random() * 6.28, s: Math.random() * .3 - .15, k: Math.floor(Math.random() * sprites.length) }); };
+  const burst = (x, y, count, power) => {
+    const hue = 180 + Math.random() * 140;
+    for (let i = 0; i < count * q && sparks.length < 420 * q; i++) { const a = Math.random() * 6.2832, v = power * (.25 + Math.random() * .75); sparks.push({ x, y, px: x, py: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, hue: hue + Math.random() * 60 }); }
+  };
+  // 번개: 위에서 아래로 지그재그
+  const bolt = () => { let x = vw * (.05 + Math.random() * .9), y = 0; const pts = [[x, y]], end = vh * (.5 + Math.random() * .5); while (y < end) { x += Math.random() * 130 - 65; y += 24 + Math.random() * 46; pts.push([x, y]); } bolts.push({ pts, life: 1 }); };
+  // 화면 전체 지진: 세기와 길이를 정해 흔들고 서서히 잦아든다
+  const quake = (power, dur) => {
+    const n = Math.round(dur / 60), f = [];
+    for (let i = 0; i <= n; i++) { const d = Math.pow(1 - i / n, 1.4) * power, a = i % 2 ? 1 : -1; f.push({ transform: `translate(${(a * d * (.6 + Math.random() * .4)).toFixed(1)}px, ${((Math.random() * 2 - 1) * d * .8).toFixed(1)}px) rotate(${(a * d * .055).toFixed(2)}deg) scale(${(1 + d * .002).toFixed(3)})` }); }
+    el.animate(f, { duration: dur });
+  };
+  const explode = (count, power, x = vw / 2, y = vh * .42) => { for (let i = 0; i < count; i++) { const a = Math.random() * 6.2832, v = power * (.3 + Math.random() * .7); gem(x, y, Math.cos(a) * v, Math.sin(a) * v - 4, 12 + Math.random() * 26); } burst(x, y, count * 2, power * 1.2); };
+  const step = now => {
+    if (!open) { removeEventListener("resize", fit); return; }
+    const dt = Math.min(2.5, (now - last) / 16.7); q = Math.min(1, Math.max(.3, q + (now - last > 30 ? -.03 : now - last < 20 ? .01 : 0))); last = now; tick += dt;   // 화면 주사율이 달라도 같은 빠르기
+    const W = vw, H = vh, cx = W / 2, cy = H * .5;
+    ctx.setTransform(K, 0, 0, K, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (!boomed) {   // 빛 알갱이가 가운데로 빨려 든다
+      for (let i = 0; i < 3 + hits * 5; i++) { const a = Math.random() * 6.2832, d = Math.max(W, H) * (.35 + Math.random() * .3); sparks.push({ x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, pull: .035 + Math.random() * .04, life: 1, hue: 190 + Math.random() * 90 }); }
+    } else {
+      if (Math.random() < .5 * dt) for (const side of [0, 1]) gem(side ? W - 20 : 20, H + 10, (side ? -1 : 1) * (3 + Math.random() * 10), -(15 + Math.random() * 13), 12 + Math.random() * 16);   // 양쪽에서 뿜는 다이아
+      if (Math.random() < .6 * dt) gem(Math.random() * W, -30, Math.random() * 2 - 1, 2 + Math.random() * 5, 9 + Math.random() * 15);                                               // 위에서 쏟아지는 다이아
+      if (Math.random() < .012 * dt) bolt();
+      if (Math.random() < .07 * dt) burst(W * (.08 + Math.random() * .84), H * (.08 + Math.random() * .5), 60, 10);                                                               // 불꽃
+    }
+    ctx.globalCompositeOperation = "lighter"; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+    sparks = sparks.filter(p => p.life > 0);
+    for (const p of sparks) {
+      const ox = p.x, oy = p.y;
+      if (p.pull) { p.x += (cx - p.x) * p.pull * dt; p.y += (cy - p.y) * p.pull * dt; if (Math.hypot(cx - p.x, cy - p.y) < 60) p.life = 0; }
+      else { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += .1 * dt; p.vx *= .98; p.vy *= .98; p.life -= .014 * dt; }
+      ctx.globalAlpha = Math.max(0, p.life); ctx.strokeStyle = `hsl(${p.hue}, 100%, 74%)`;
+      ctx.beginPath(); ctx.moveTo(ox - (p.x - ox) * 1.5, oy - (p.y - oy) * 1.5); ctx.lineTo(p.x, p.y); ctx.stroke();
+    }
+    bolts = bolts.filter(b => (b.life -= .07 * dt) > 0);
+    for (const b of bolts) { ctx.globalAlpha = b.life; ctx.beginPath(); b.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.strokeStyle = "rgba(130, 200, 255, .5)"; ctx.lineWidth = 16; ctx.stroke(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.stroke(); }
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+    gems = gems.filter(g => g.y < H + 60 && g.x > -80 && g.x < W + 80);
+    for (const g of gems) {
+      g.x += g.vx * dt; g.y += g.vy * dt; g.vy += .4 * dt; g.a += g.s * dt;
+      const c = Math.cos(g.a), d = Math.sin(g.a), u = K / 24; ctx.setTransform(c * g.r * u, d * g.r * u, -d * g.r * u, c * g.r * u, g.x * K, g.y * K); ctx.drawImage(sprites[g.k], -24, -24);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    requestAnimationFrame(step);
+  };
+  if (fx) cv.remove(); else requestAnimationFrame(step);
+
+  // 외침 문구: 가운데 글자를 피해 양옆과 위아래에서 쉴 새 없이 튀어나온다
+  const SHOUTS = ["미쳤다!!", "실화냐?!", "이게 되네?!", "대박!!!", "득템했다!!", "23명 중 하나!", "와아아아!!!", "운 다 썼다!!", "레전드!!", "주인공 등장!!", "소리 질러!!", "축하 폭탄!!", "JACKPOT!!", "가문의 영광!!"];
+  const COLORS = ["#ffe27a", "#ff7fd0", "#8fd3ff", "#b6ff7a", "#ffffff", "#ff9a5c", "#c79bff"];
+  let bag = [], side = 0;
+  const shout = () => {
+    if (!open) return;
+    if (!bag.length) bag = SHOUTS.slice().sort(() => Math.random() - .5);
+    const b = document.createElement("b"), left = side++ % 2 === 0, pal = fx ? ["#8fd3ff", "#ffd873", "#d9b4ff", "#ffa6dc"] : COLORS;
+    b.className = "dm-shout"; b.setAttribute("aria-hidden", "true"); b.textContent = bag.pop();
+    b.style.cssText = `left:${(left ? 15 + Math.random() * 7 : 78 + Math.random() * 7).toFixed(1)}%;top:${(18 + Math.random() * 64).toFixed(1)}%;--s:${(1.75 + Math.random() * 1.5).toFixed(2)}rem;--r:${(Math.random() * 30 - 15).toFixed(0)}deg;--c:${pal[Math.floor(Math.random() * pal.length)]}`;
+    if (fx) { b.style.top = [38, 64, 51, 77][(side - 1 >> 1) % 4] + "%"; setTimeout(() => b.remove(), 1750); }   // 네 자리를 돌아가며 써서 서로 안 겹친다
+    b.onanimationend = () => b.remove(); el.appendChild(b);
+    setTimeout(shout, fx ? 420 : 210 / q);
+  };
+
+  // 5초마다 다시 터지는 큰 한 방: 글자가 화면을 뚫고 날아오고, 지진과 번개가 같이 온다
+  const FLY = ["대박!!!", "축하합니다!!", "전설 탄생!!", "미쳤다!!!", "득템!!!"]; let flyNo = 0;
+  const drop = () => {
+    if (!open || document.hidden) return;
+    const b = document.createElement("b"); b.className = "dm-fly"; b.setAttribute("aria-hidden", "true"); b.textContent = FLY[flyNo++ % FLY.length]; b.onanimationend = () => b.remove(); el.appendChild(b);
+    setTimeout(() => { if (!open) return; quake(fx ? 30 : 44, 1300); if (fx) fx.drop(); else explode(120, 24); bolt(); bolt(); bolt(); if (snd) snd.hit(3); }, 640);
+  };
+  // 폭발 → 번호가 앞자리부터 한 자리씩 멈춤 → 마지막 자리에서 한 번 더 폭발
+  const boom = () => {
+    if (boomed || !open) return;
+    boomed = true; clearTimeout(timer); sparks = []; el.classList.replace("charge", "boom"); if (fx) fx.boom(); else explode(200, 26); shout(); if (snd) { snd.boom(); }
+    [[.2, .3], [.8, .35], [.5, .7]].forEach(([x, y], i) => setTimeout(() => { if (open && !fx) { explode(45, 17, vw * x, vh * y); bolt(); } }, 380 + i * 260));
+    const digits = [...el.querySelectorAll(".dm-num i")], t0 = performance.now() + 1100, gap = Math.min(330, 2600 / digits.length);
+    const roll = () => {
+      if (!open) return;
+      const done = Math.floor((performance.now() - t0) / gap);
+      digits.forEach((d, i) => { if (d.classList.contains("on")) return; if (i < done) { d.textContent = d.dataset.d; d.classList.add("on"); if (snd) snd.tick(i); quake(9 + i * 4, 260); } else d.textContent = Math.floor(Math.random() * 10); });
+      if (done < digits.length) { timer = setTimeout(roll, 45); return; }
+      el.classList.add("lock"); if (fx) fx.lock(); drop(); party = setInterval(drop, 5200); if (snd) snd.party(); el.querySelector(".dm-close").focus();
+    };
+    roll();
+  };
+  // 세 번 내리쳐서 깬다. 7초 동안 안 누르면 저절로 깨진다(이때는 소리가 안 난다).
+  const CALL = ["", "한 번 더!!", "마지막 한 방!!!", ""];
+  const hit = e => {
+    if (!open || boomed || hits >= 3) return;
+    if (e && !snd) { try { snd = diaSound(); } catch (x) {} if (snd) el.querySelector(".dm-mute").hidden = false; }
+    hits++; el.className = `dm charge h${hits}${gl}`; if (fx) fx.hit(hits); el.querySelector(".dm-charge p").textContent = CALL[hits];
+    quake([0, 16, 28, 40][hits], [0, 420, 560, 1100][hits]); burst(vw / 2, vh * .46, 60 * hits, 9 + hits * 4); if (hits > 1) bolt();
+    if (snd) { snd.hit(hits); if (hits === 3) snd.rise(); }
+    clearTimeout(idle);
+    if (hits === 3) timer = setTimeout(boom, 1080); else idle = setTimeout(hit, e ? 5000 : 900);
+  };
+  el.querySelector(".dm-open").onclick = hit;
+  el.querySelector(".dm-mute").onclick = e => { muted = !muted; if (snd) snd.mute(muted); e.target.textContent = muted ? "소리 켜기" : "소리 끄기"; };
+  idle = setTimeout(hit, 7000);
+}
 function confetti() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.querySelector(".confetti")) return;
   const wrap = document.createElement("div"), colors = ["#FFD84A", "#F5A21A", "#FF6B6B", "#7ED957"];
@@ -1178,7 +1488,8 @@ function showToday() {
   $("today").hidden = false;
 }
 // ── 다이아 금고: 목요일 0시 ~ 수요일 23:59:59, 라운드마다 23명 ──
-const DIA_PRIZES = ["Lumiere Fleur", "밤하늘 기본 액션 데미지 스킨 (유닛)", "Lumiere Branche", "맑은 하늘 기본 액션 데미지 스킨 (유닛)", "VVIP 등장 이펙트 교환권"];
+const DIA_PRIZES = ["Lumiere Fleur", "맑은 하늘 기본 액션 데미지 스킨 (유닛)", "Lumiere Branche", "밤하늘 기본 액션 데미지 스킨 (유닛)", "VVIP 등장 이펙트 교환권"];
+const DIA_SHORT = ["Lumiere Fleur", "맑은 하늘 데미지 스킨", "Lumiere Branche", "밤하늘 데미지 스킨", "VVIP 등장 이펙트"];   // 당첨 화면의 큰 글자
 // 작년(2025) 여름 1~5라운드 커트라인. 경품 순서가 올해와 같은 구조(리미티드, 데미지 스킨, 리미티드, 데미지 스킨, 특별 경품)였다.
 const DIA_LAST = [6151, 11336, 16568, 3134, 12672];
 // 작년 라운드별 번호 겹침 모양 [커트라인 근처에서 한 번호에 몰린 사람 수, 앞번호로 갈수록 늘어나는 정도]. 당첨 번호 간격에서 추정한 값
@@ -1220,6 +1531,48 @@ function diaModel(rounds, round, fac) {
   return { cand, P, SW, median, lo: median * Math.exp(-1.2816 * DIA_SD), hi: median * Math.exp(1.2816 * DIA_SD) };
 }
 
+// 지난 라운드 결과: 내 번호가 당첨이면 전면 축하, 여기서 등록된 번호가 당첨이면 모두에게 전광판으로 알린다
+function diaResults(rounds, go) {
+  const n = rounds.length, rankIn = i => new Map(rounds[i - 1].map((k, j) => [k, j + 1]));
+  // 로컬에서만: #diawin #diajackpot 으로 당첨 화면 미리 보기. 뒤에 숫자를 붙이면 그 라운드 물품으로 (#diawin2)
+  const demoTag = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.hash.match(/^#dia(win|jackpot)([1-5]?)$/);
+  const demo = demoTag && (demoTag[1] === "win" ? 1 : 2), show = r => demoTag && +demoTag[2] || r;
+  let store = {}, seen = [];
+  try { store = (JSON.parse(localStorage.getItem("vault-dia")) || {}).rounds || {}; seen = JSON.parse(localStorage.getItem("vault-dia-cheered")) || []; } catch (e) {}
+  if (demo) { store = { [n]: rounds[n - 1].slice(6, 6 + demo) }; seen = []; }
+  const news = wins => {
+    if (!wins.length) return;
+    ledDia(n, wins, rankIn(n)); fireworks(12000);
+    document.querySelectorAll("#diaNums span").forEach(s => s.classList.toggle("hit", wins.includes(+s.textContent)));
+    $("diaLastNote").textContent = `금색은 여기서 뽑은 번호 ${wins.length}개`;
+  };
+  if (demo) news(store[n]);
+  else rpc("vault_taken", { p_round: 100 + n }).then(list => { const t = new Set(list); news(rounds[n - 1].filter(k => t.has(k))); }).catch(() => {});
+  const queue = [];
+  for (let i = n; i >= 1; i--) { const rank = rankIn(i), wins = (store[i] || []).filter(k => rank.has(k)).sort((a, b) => a - b); if (wins.length) queue.push([i, wins, rank]); }
+  if (!queue.length) return;
+  const [i, wins, rank] = queue[0];
+  $("diaWin").innerHTML = `◆ ${i}라운드 내 번호 ${wins.join(", ")} 당첨! · ${DIA_PRIZES[i - 1]} <button type="button">다시 보기</button>`;
+  $("diaWin").hidden = false; $("diaWin").querySelector("button").onclick = () => { if (!document.querySelector(".dm")) megaDia(show(i), wins, rank, null, fxMake); };
+  // 3D 파일은 당첨된 사람만 내려받는다. 6초 안에 안 오면 가벼운 버전으로 보여준다.
+  let fxMake = null;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ready = still ? Promise.resolve() : Promise.race([import("./dia-fx.js?2").then(m => { fxMake = m.createFx; }).catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
+  const todo = queue.filter(q => !seen.includes(q[0]));
+  if (!todo.length) return;
+  go(true, true); document.body.classList.add("diawin");
+  let clear = 0;
+  const next = () => {   // 황금 금고 축하가 떠 있으면 끝날 때까지 기다린다
+    clear = document.querySelector(".mega, .dm") ? 0 : clear + 1;
+    if (clear < 2) { setTimeout(next, 350); return; }
+    const q = todo.shift(); if (!q) return;
+    clear = 0; seen.push(q[0]);
+    if (!demo) try { localStorage.setItem("vault-dia-cheered", JSON.stringify(seen)); } catch (e) {}
+    ready.then(() => megaDia(show(q[0]), q[1], q[2], next, fxMake));
+  };
+  next();
+}
+
 async function diaInit(fac) {
   const cols = document.querySelector(".cols"), tabs = { gold: $("tabGold"), dia: $("tabDia") };
   const go = (dia, keep) => {
@@ -1242,6 +1595,7 @@ async function diaInit(fac) {
     $("diaLastTitle").textContent = `${n}라운드 당첨 번호`; $("diaLastNote").textContent = `최저 ${fmt(r[0])} · 커트라인 ${fmt(r[r.length - 1])}`;
     $("diaNums").innerHTML = r.map(k => `<span>${k}</span>`).join("");
   }
+  if (n) diaResults(rounds, go);
   if (round > last) { $("diaTitle").textContent = "이벤트가 끝났어요"; $("diaPrize").textContent = "–"; return; }
   const m = diaModel(rounds, round, fac), end = START + round * 7 * 864e5 - 9 * 36e5;
   $("diaTitle").textContent = `${round}라운드 · ${diaDay((round - 1) * 7)} – ${diaDay(round * 7 - 1)}`;
