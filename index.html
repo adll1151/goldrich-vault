@@ -314,7 +314,12 @@
   @keyframes drawglow { 50% { box-shadow: 0 0 38px rgba(255, 215, 90, .95), inset 0 -5px 0 rgba(122, 79, 26, .4), inset 0 2px 0 rgba(255, 255, 255, .6); } }
   #draw:disabled { animation: none; }
   #draw:active { transform: translateY(2px); box-shadow: 0 0 14px rgba(255, 200, 60, .5), inset 0 -2px 0 rgba(122, 79, 26, .4); }
-  #copy { height: 56px; border-color: #8a6a2c; border-radius: 12px; color: #ffd88a; font-weight: 600; }
+  #hallRows td { word-break: keep-all; }
+  #hallRows td:not(:last-child) { white-space: nowrap; }
+  /* 등록 버튼이 눌릴 수 있을 때만 보이는 안내 */
+  #regFirst { margin: 16px 0 0; padding: 12px 14px; border: 1px solid #b8452a; border-radius: 10px; background: #2a100a; color: #ffc2a8; text-align: center; }
+  #regFirst b { color: #ff8a5c; }
+  #regFirst:has(+ #reg:is([hidden], :disabled)) { display: none; }
   #reg { height: 50px; border: 2px solid #d9a441; border-radius: 12px; background: #17100a; font-size: 1rem; font-weight: 800; letter-spacing: .04em; box-shadow: 0 0 14px rgba(255, 200, 60, .25); }
   #reg:hover { background: #2a1c10; box-shadow: 0 0 22px rgba(255, 200, 60, .5); }
   #msg { color: #ffd88a; font-weight: 700; }
@@ -356,7 +361,6 @@
   .dia .controls select { color: #a9dcff; text-shadow: none; border-color: #3d6c96; background-color: #070b12; }
   #diaDraw { flex: 1; height: 56px; font-size: 1.25rem; font-weight: 800; letter-spacing: .12em; color: #10304f; background: linear-gradient(#e4f6ff, #9bd6ff 55%, #5aa6ea); border: 2px solid #f0fbff; border-radius: 12px; box-shadow: 0 0 22px rgba(110, 185, 245, .5), inset 0 -5px 0 rgba(30, 80, 130, .3); }
   #diaDraw:active { transform: translateY(2px); }
-  #diaCopy { height: 56px; border-color: #3d6c96; border-radius: 12px; color: #bfe4ff; font-weight: 600; }
   .dia ol.picks li { background: #070b12; border-color: #24405c; }
   .dia ol.picks .n { color: #a9dcff; text-shadow: 0 0 8px rgba(90, 170, 240, .5); }
   .dia ol.picks li.spin .n { color: #d9a8ff; text-shadow: 0 0 10px rgba(190, 110, 255, .7); }
@@ -454,7 +458,6 @@
       <label for="diaCount">티켓 수</label>
       <select id="diaCount"></select>
       <button id="diaDraw" type="button" disabled>◆ 번호 뽑기 ◆</button>
-      <button id="diaCopy" type="button" hidden>복사</button>
     </div>
     <ol class="picks" id="diaPicks"></ol>
     <p id="diaMsg"></p>
@@ -492,12 +495,12 @@
       <label for="count">티켓 수</label>
       <select id="count"></select>
       <button id="draw" disabled>번호 뽑기</button>
-      <button id="copy" hidden>복사</button>
     </div>
     <ol class="picks" id="picks"></ol>
+    <p id="regFirst"><b>아직 메이플에 넣지 마세요!</b> 등록부터 해야 다른 분과 겹친 번호를 걸러낼 수 있어요.</p>
     <button id="reg" hidden>이 번호로 등록</button>
     <p id="msg"></p>
-    <p class="dim hint">마음에 들면 <b>등록</b>을 눌러 주세요. 등록된 번호는 다른 사람한테 안 나와서, 여기 쓰는 사람끼리는 안 겹칩니다. <span id="takenCount"></span></p>
+    <p class="dim hint"><b>뽑기 → 등록 → 메이플에 넣기</b> 순서로 해 주세요. 모두 이 순서를 지키면 여기 쓰는 사람끼리는 안 겹쳐요. <span id="takenCount"></span></p>
   </section>
 
   <section id="mineCard" hidden>
@@ -1243,10 +1246,9 @@ async function diaInit(fac) {
   };
   tick(); setInterval(tick, 1000);
   btn.disabled = false;
-  let nums = [];
   btn.onclick = () => {
     const { picks, any } = draw(m, +sel.value, new Set());
-    nums = picks.map(p => p.k); btn.disabled = true; $("diaCopy").hidden = true; $("diaMsg").textContent = "";
+    btn.disabled = true; $("diaMsg").textContent = "";
     $("diaPicks").innerHTML = picks.map((p, i) => `<li class="spin" data-k="${p.k}" style="animation-delay:${i * 45}ms"><span class="o">${pad(i + 1)}</span><span class="n">${p.k}</span><span class="p">${(p.p * 100).toFixed(2)}%</span></li>`).join("");
     const items = [...$("diaPicks").children], still = matchMedia("(prefers-reduced-motion: reduce)").matches, t0 = performance.now();
     const roll = () => {
@@ -1257,14 +1259,10 @@ async function diaInit(fac) {
         else { li.querySelector(".n").textContent = 10000 + Math.floor(Math.random() * 90000); left++; }
       });
       if (left) { setTimeout(roll, 45); return; }
-      btn.disabled = Date.now() >= end; $("diaCopy").hidden = false; $("diaCopy").textContent = "복사";
+      btn.disabled = Date.now() >= end;
       $("diaMsg").textContent = `${picks.length}장 다 넣으면 하나라도 걸릴 확률 약 ${(any * 100).toFixed(1)}%`;
     };
     roll();
-  };
-  $("diaCopy").onclick = async () => {
-    try { await navigator.clipboard.writeText(nums.join("\n")); $("diaCopy").textContent = "복사 완료"; }
-    catch (e) { $("diaCopy").textContent = "복사 실패"; }
   };
 }
 
@@ -1340,7 +1338,7 @@ async function main() {
     $("range").textContent = rangeText(m, rounds.length);
     if (last.length && !reg.disabled) {           // 아직 등록 안 한 번호는 예전 기준이라 지운다
       spinId++; btn.disabled = false;
-      last = []; $("picks").innerHTML = ""; showMarks([], 1); $("copy").hidden = true; reg.hidden = true;
+      last = []; $("picks").innerHTML = ""; showMarks([], 1); reg.hidden = true;
       $("msg").textContent = "참가자 예상이 바뀌었어요. 번호를 다시 뽑아 주세요.";
     }
   };
@@ -1391,10 +1389,9 @@ async function main() {
     last = picks.map(p => p.k);
     $("picks").innerHTML = picks.map((p, i) =>
       `<li data-k="${p.k}" style="animation-delay:${i * 45}ms"><span class="o">${String(i + 1).padStart(2, "0")}</span><span class="n">${p.k}</span><span class="p">${(p.p * kappa * 100).toFixed(1)}%</span></li>`).join("");
-    $("msg").textContent = ""; showMarks([], 1); $("copy").hidden = true; reg.hidden = true;
+    $("msg").textContent = ""; showMarks([], 1); reg.hidden = true;
     spin(() => {
       $("msg").textContent = `${picks.length}장 다 넣으면 하나라도 걸릴 확률 약 ${(any * kappa * 100).toFixed(0)}%`;
-      $("copy").hidden = false; $("copy").textContent = "복사";
       showMarks(last, m.median);
       reg.hidden = false; reg.disabled = false; reg.textContent = "이 번호로 등록";
     });
@@ -1442,12 +1439,8 @@ async function main() {
     showMine(); showTaken();
     reg.textContent = "등록 완료";
     $("msg").textContent = lost.length
-      ? `${last.length}개 등록 완료. ${lost.length}개는 방금 다른 분이 먼저 가져가서 뺐어요. 줄 그어진 번호는 넣지 마세요.`
-      : `${last.length}개 등록 완료! 이제 이 번호는 다른 사람한테 안 나와요.`;
-  };
-  $("copy").onclick = async () => {
-    try { await navigator.clipboard.writeText(last.join("\n")); $("copy").textContent = "복사 완료"; }
-    catch (e) { $("copy").textContent = "복사 실패"; }
+      ? `${last.length}개 등록 완료. ${lost.length}개는 방금 다른 분이 먼저 가져가서 뺐어요. 줄 그어진 번호는 빼고 메이플에 넣으세요.`
+      : `${last.length}개 등록 완료! 이제 메이플에 넣으세요.`;
   };
 }
 main();
