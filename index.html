@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>골드리치 번호 추천기</title>
-<meta name="description" content="5회차 당첨 번호 배출! 지난 당첨 번호를 보고 오늘 넣을 번호를 뽑아주는 팬메이드 추천기">
+<meta name="description" content="7회차 2개 동시 당첨! 지난 당첨 번호를 보고 오늘 넣을 번호를 뽑아주는 팬메이드 추천기">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://adll1151.github.io/goldrich-vault/">
-<meta property="og:title" content="골드리치 번호 추천기 · 5회차 당첨 번호 배출">
+<meta property="og:title" content="골드리치 번호 추천기 · 7회차 2개 동시 당첨">
 <meta property="og:description" content="메이플스토리 골드리치의 비밀금고, 오늘 넣을 번호를 뽑아보세요. 등록한 번호는 다른 사람과 안 겹쳐요.">
 <meta property="og:image" content="https://adll1151.github.io/goldrich-vault/og.png">
 <meta property="og:image:width" content="1200">
@@ -583,17 +583,19 @@ const fmt = n => Math.round(n).toLocaleString("ko-KR");
 const $ = id => document.getElementById(id);
 
 function parse(text) {
-  const rounds = [], crowd = {};
+  const rounds = [], crowd = {}, extra = {};
   for (let line of text.split(/\r?\n/)) {
     line = line.split("#")[0].trim();
     if (!line) continue;
     const c = line.match(/^참가보정\s*(\d+)\s*회차\s*:\s*([\d.]+)/);   // 그 회차 참가자 배율
     if (c) { crowd[+c[1]] = +c[2]; continue; }
+    const x = line.match(/^확인당첨\s*(\d+)\s*회차\s*:\s*(.+)/);   // 여기서 뽑았지만 등록 기록이 없는 당첨 번호
+    if (x) { extra[+x[1]] = x[2].match(/\d+/g).map(Number); continue; }
     if (line.includes(":")) line = line.slice(line.indexOf(":") + 1);
     const nums = (line.match(/\d+/g) || []).map(Number);
     if (nums.length >= 3) rounds.push(nums);
   }
-  return { rounds, crowd };
+  return { rounds, crowd, extra };
 }
 
 // 당첨 번호의 누적 순위: 번호 k 이하인 당첨이 몇 개인지 (기록이 일부 표본이어도 동작)
@@ -829,6 +831,16 @@ async function loadHistory(rounds) {
   return out;
 }
 
+// 등록 기록에 없지만 확인된 당첨 번호를 더한다. 실제 당첨 번호일 때만.
+function addExtra(hist, rounds, extra) {
+  for (const n of Object.keys(extra)) {
+    const r = rounds[n - 1]; if (!r) continue;
+    const h = hist[n] || { count: 0, wins: [] }, add = extra[n].filter(k => r.includes(k) && !h.wins.includes(k));
+    if (add.length) hist[n] = { ...h, wins: [...h.wins, ...add].sort((a, b) => a - b), extra: add.length };
+  }
+  return hist;
+}
+
 // 맨 위 현수막: 내 번호가 당첨이면 축하, 아니면 가장 최근에 당첨 번호가 나온 회차를 다음 당첨 때까지 걸어 둔다
 function showResults(rounds, hist, store) {
   const n = rounds.length, rankIn = i => new Map(rounds[i - 1].map((k, j) => [k, j + 1]));
@@ -872,7 +884,8 @@ function showResults(rounds, hist, store) {
     $("resultTag").textContent = `축 · ${hitRound}회차 당첨 번호 배출`;
     $("resultHead").textContent = `여기서 뽑은 번호가 ${prizeText(hitRound)} 당첨!`;
     $("resultNums").innerHTML = chips(h.wins, rankIn(hitRound));
-    $("resultSub").textContent = `${hitRound}회차 등록 ${fmt(h.count)}개 중 ${h.wins.length}개 당첨` + (lost ? " · " + lost : "");
+    const note = h.extra ? `${hitRound}회차 여기서 뽑은 번호 ${h.wins.length}개 당첨` : `${hitRound}회차 등록 ${fmt(h.count)}개 중 ${h.wins.length}개 당첨`;
+    $("resultSub").textContent = note + (lost ? " · " + lost : "");
     // 당첨이 나온 뒤로 새 회차가 지났으면 최신 회차 결과를 먼저 보여주고 당첨 소식과 번갈아 띄운다
     const fresh = hitRound < n, none = hist[n] ? `등록 ${fmt(hist[n].count)}개 중 당첨 없음` : "";
     if (fresh) $("resultSub").textContent += ` · ${n}회차 커트라인 ${fmt(cut)}` + (none ? `, ${none}` : "");
@@ -880,7 +893,7 @@ function showResults(rounds, hist, store) {
     if (multi) { box.classList.add("jackpot"); fireworks(); }
     ledShow({ jackpot: multi, top: multi ? [`★ 잭팟 ★ ${hitRound}회차 ${h.wins.length}개 동시 당첨 ★ 잭팟 ★`, `★ 잭팟 ★ ${h.wins.length}개 동시 당첨 ★ 잭팟 ★`, `★ 잭팟 ★`] : [`★ 축 ★ ${hitRound}회차 당첨 번호 배출 ★ 축 ★`, `★ ${hitRound}회차 당첨 번호 배출 ★`, `★ ${hitRound}회차 당첨 배출 ★`, `★ 당첨 배출 ★`],
       first: fresh ? [`${n}회차 결과 · 커트라인 ${fmt(cut)}`, `${n}회차 커트라인 ${fmt(cut)}`, `${n}회차 결과`] : null,
-      parts: [...(fresh ? [[`${n}회차 커트라인 ${fmt(cut)}` + (none ? ` · ${none}` : ""), "#ffc93a"]] : []), [multi ? `${fresh ? `${hitRound}회차 ` : ""}여기서 뽑은 번호 ${h.wins.length}개가 ${prizeText(hitRound)}씩 당첨!` : `${fresh ? `${hitRound}회차 ` : ""}여기서 뽑은 번호가 ${prizeText(hitRound)} 당첨!`, "#ff6a3c"], [h.wins.map(k => `${k} (${fmt(rankIn(hitRound).get(k))}번째)`).join("  "), "#6ee06a"], [`${hitRound}회차 등록 ${fmt(h.count)}개 중 ${h.wins.length}개 당첨`, "#ffd23a"],
+      parts: [...(fresh ? [[`${n}회차 커트라인 ${fmt(cut)}` + (none ? ` · ${none}` : ""), "#ffc93a"]] : []), [multi ? `${fresh ? `${hitRound}회차 ` : ""}여기서 뽑은 번호 ${h.wins.length}개가 ${prizeText(hitRound)}씩 당첨!` : `${fresh ? `${hitRound}회차 ` : ""}여기서 뽑은 번호가 ${prizeText(hitRound)} 당첨!`, "#ff6a3c"], [h.wins.map(k => `${k} (${fmt(rankIn(hitRound).get(k))}번째)`).join("  "), "#6ee06a"], [note, "#ffd23a"],
         ...(lost ? [[`내 번호 ${myNums.length}개는 ${n}회차 아쉽게 낙첨 · 오늘 다시 도전!`, "#5fb8ff"]] : []), ["★ 다음 당첨은 당신 ★", "#ff5fb0"]] });
   } else {
     // 당첨 소식이 없을 때: 판은 켜 두되 한 가지 색으로 차분하게, 오늘 경품을 알린다
@@ -1261,12 +1274,12 @@ async function main() {
   countdown(); showToday(); setInterval(showToday, 60000);
   const sel = $("count");
   for (let i = 1; i <= 15; i++) sel.add(new Option(i + "장", i, i === 15, i === 15));
-  let rounds, m, kappa = 1, baseCrowd = 1;
+  let rounds, m, kappa = 1, baseCrowd = 1, extra = {};
   try {
     const res = await fetch("records.txt?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) throw new Error(res.status);
     const rec = parse(await res.text());
-    rounds = rec.rounds;
+    rounds = rec.rounds; extra = rec.extra;
     if (!rounds.length) throw new Error("empty");
     baseCrowd = rec.crowd[rounds.length + 1] || 1;
     m = model(rounds, baseCrowd);
@@ -1300,7 +1313,7 @@ async function main() {
   const setPending = v => { pending = v; try { v ? localStorage.setItem(pendKey, JSON.stringify(v)) : localStorage.removeItem(pendKey); } catch (e) {} };
   if (pending && pending.round !== round) setPending(null);
   if (pending && pending.nums.every(k => taken.has(k))) { mine = [...new Set([...mine, ...pending.nums])]; saveMine(); setPending(null); }
-  loadHistory(rounds).then(hist => { showResults(rounds, hist, store); showHall(rounds, hist, store); });
+  loadHistory(rounds).then(hist => { addExtra(hist, rounds, extra); showResults(rounds, hist, store); showHall(rounds, hist, store); });
   const showMine = () => {
     $("mineCard").hidden = !mine.length;
     $("mineTitle").textContent = `내가 등록한 번호 · ${round}회차 ${mine.length}개`;
