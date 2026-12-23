@@ -583,7 +583,7 @@ function growthMu(cuts) {
 // 경품 인기: 회차 경품(7일 주기)에 따라 참가자가 달라지는 정도. 값은 커트라인 배율의 로그.
 // 처음엔 아래 짐작값으로 시작하고, 같은 경품 날의 실제 결과가 쌓일수록 그쪽으로 옮겨 간다.
 // 순서: 황금 열쇠, 솔 에르다/조각, EXP 교환권, 환생의 불꽃, 블랙 큐브, 명예의 훈장, 화이트 에디셔널 큐브
-const POP_PRIOR = [0, 0.05, 0, -0.05, 0.35, -0.35, 0.38], POP_K0 = 1.5, POP_FROM = 3, POP_MAX = 0.8;
+const POP_PRIOR = [0.5, 0.05, 0, -0.05, 0.35, -0.35, 0.38], POP_K0 = 1.5, POP_FROM = 3, POP_MAX = 0.8;
 function prizePop(cuts) {
   const pop = POP_PRIOR.slice(), n = cuts.length;
   const adj = cuts.map((c, i) => Math.log(c) - POP_PRIOR[i % 7]);          // 경품 영향을 뺀 수준
