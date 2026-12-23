@@ -98,15 +98,15 @@ void main(){ vec2 p = (vUv - vec2(.5, .57)) * vec2(asp, 1.); float r = length(p)
   c += rc * ray * seam * exp(-r * 1.7) * (power * .9 + party * (1.35 + beat * 1.1));
   c += vec3(.5,.75,1.) * exp(-r * r * 9.) * (.05 + power * .5 + party * (.35 + beat * .35));
   c = mix(vec3(dot(c, vec3(.3,.5,.2))), c, 1.25) * mix(.20, .15 + beat * .05, party); c = max(c, 0.); gl_FragColor = vec4(c, 1.); }`;
-const FINAL = { uniforms: { tDiffuse: { value: null }, w: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 9, 0)) }, asp: { value: 1 }, ca: { value: 0 }, flash: { value: 0 }, time: { value: 0 } },
+const FINAL = { uniforms: { tDiffuse: { value: null }, w: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 9, 0)) }, asp: { value: 1 }, ca: { value: 0 }, flash: { value: 0 }, time: { value: 0 }, tint: { value: new THREE.Vector3(1.6, 1.9, 2.2) } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec4 w[3]; uniform float asp, ca, flash, time; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec4 w[3]; uniform float asp, ca, flash, time; uniform vec3 tint; varying vec2 vUv;
   vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
   void main(){ vec2 uv = vUv, off = vec2(0.); float rim = 0.;
     for(int i=0;i<3;i++){ vec2 d = (uv - w[i].xy) * vec2(asp, 1.); float r = length(d), x = (r - w[i].z) / (.05 + w[i].z * .09), b = exp(-x * x) * w[i].w; off -= d / max(r, 1e-3) * b * x * .055 / vec2(asp, 1.); off -= d / max(r, 1e-3) * b * .03 / vec2(asp, 1.); rim += b; }
     vec2 k = (uv - .5) * (ca + rim * .02); uv += off;
     vec3 c = vec3(texture2D(tDiffuse, uv + k).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - k).b);
-    c += vec3(.5,.75,1.) * rim * .10; c = c * 1.12 + flash * vec3(1.6,1.9,2.2);
+    c += tint * rim * .045; c = c * 1.12 + flash * tint;
     c *= 1. - .42 * smoothstep(.35, .95, length((vUv - .5) * vec2(1.15, 1.)));
     c = pow(aces(c), vec3(1. / 2.2)); c += (fract(sin(dot(vUv + fract(time), vec2(12.9898, 78.233))) * 43758.5453) - .5) * .022;
     gl_FragColor = vec4(c, 1.); }` };
@@ -211,3 +211,6 @@ export function createFx(canvas) {
     dispose() { open = false; removeEventListener("resize", size); composer.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 }
+
+// 황금 금고 연출(gold-fx.js)이 같이 쓰는 것들
+export { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, NOISE, SPARK_VS, SPARK_FS, FINAL };

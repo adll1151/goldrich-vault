@@ -253,6 +253,26 @@
   .dm.gl .dm-shout { font-style: italic; color: transparent; background: linear-gradient(180deg, #fff 20%, var(--c) 60%, #fff 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: 0; text-shadow: none; }
   .dm.gl .dm-fly { font-style: italic; color: transparent; -webkit-text-stroke: 2px rgba(225, 243, 255, .95); text-shadow: none; }
   .dm.gl.boom .dm-flash, .dm.gl.lock .dm-flash { animation: none; }
+  /* 황금 금고 색 */
+  .dm.gold { background: #0a0402; color: #fff3d6; }
+  .dm.gold .dm-charge { width: min(620px, 64vh); }
+  .dm.gold .dm-charge.gone { visibility: hidden; }
+  .dm.gold .dm-open { height: min(620px, 64vh); }
+  .dm.gold .dm-charge p { margin: 22px auto 0; translate: none; text-shadow: 0 2px 10px #000, 0 0 24px #ffb52e; }
+  .dm.gold .dm-top { color: #ffe0a0; }
+  .dm.gold.gl :is(.dm-top, .dm-rank) { text-shadow: 0 2px 10px #000, 0 0 16px rgba(255, 170, 50, .7); }
+  .dm.gold .dm-word span { background: linear-gradient(105deg, transparent 42%, #fff 50%, transparent 58%) 0 0 / 300% 100%, linear-gradient(180deg, #fffbe6 8%, #ffe9a0 32%, #ffc52e 49%, #b8690a 52%, #ffd45c 72%, #fff6cf 92%); -webkit-background-clip: text; background-clip: text; }
+  .dm.gold .dm-word::before { color: #4a1d02; text-shadow: 0 2px 0 #7a3a04, 0 5px 0 #3a1502, 0 10px 26px rgba(0, 0, 0, .75), 0 0 44px rgba(255, 180, 50, .75); }
+  .dm.gold .dm-hero { border-color: #ffd9a0; background: linear-gradient(180deg, #ff8a5c, #d8261c 48%, #a01010 52%, #e8452c); color: #fff6dc; text-shadow: 0 2px 3px rgba(80, 0, 0, .7); box-shadow: 0 0 36px rgba(255, 90, 40, .6), 0 6px 18px rgba(0, 0, 0, .5); }
+  .dm.gold .dm-prize { color: #ffe9a8; text-shadow: 0 2px 12px #000, 0 0 26px rgba(255, 180, 50, .95); }
+  .dm.gold .dm-item::before { background: radial-gradient(circle, rgba(255, 255, 255, .85) 0, rgba(255, 214, 110, .55) 28%, rgba(255, 140, 40, .22) 50%, transparent 68%); }
+  .dm.gold .dm-num i { border-color: #8a5a1c; background: rgba(24, 10, 3, .85); color: #ffb84a; }
+  .dm.gold .dm-num i.on { border-color: #fff0b8; background: linear-gradient(180deg, #ffe48a, #f2a91e 48%, #b86c08 52%, #f0b63a); color: #3a1a00; box-shadow: 0 0 24px rgba(255, 190, 60, .8), inset 0 0 10px rgba(255, 255, 255, .5); text-shadow: 0 1px 0 rgba(255, 255, 255, .55); }
+  .dm-one small { display: block; margin-top: 8px; font-size: 1.0625rem; font-weight: 700; color: #fff3d6; text-shadow: 0 2px 8px #000; }
+  .dm-one small b { color: #ffd23a; }
+  .dm.gold .dm-main button, .dm.gold .dm-mute { border-color: #ffd23a; background: rgba(20, 8, 3, .85); color: #ffe9a8; }
+  .dm.gold .dm-main button:hover, .dm.gold .dm-mute:hover { background: #5a2a08; }
+  .dm.gold .dm-fly { -webkit-text-stroke-color: rgba(255, 232, 170, .95); }
   @media (prefers-reduced-motion: reduce) { .dm, .dm.boom, .dm *, .dm.boom .dm-main, .dm.boom .dm-flash { animation: none !important; } .dm-spot { display: none; } .dm-ring, .dm .mega-star, .dm-tint { display: none; } }
   #diaWin { margin-bottom: 14px; padding: 14px 16px; border: 2px solid #dff3ff; border-radius: 12px; background: linear-gradient(110deg, #1b4a7a, #3b2f7a, #1b4a7a); color: #fff; font-weight: 800; text-align: center; box-shadow: 0 0 26px rgba(120, 205, 255, .7); }
   #diaWin[hidden] { display: none; }
@@ -1050,7 +1070,8 @@ function showResults(rounds, hist, store) {
     try { localStorage.setItem("vault-cheered", JSON.stringify([...new Set([...cheered, ...queue.map(q => q[0])])])); } catch (e) {}
     if (!myWins.length) { confetti(); fireworks(15000); }                 // 지난 회차 당첨만 있을 때도 축포는 쏜다
     const next = () => { if (document.querySelector(".dm")) { setTimeout(next, 500); return; } const q = queue.shift(); if (q) megaWin(q[0], q[1], q[2], () => setTimeout(next, 450)); };
-    next();
+    // 3D 파일은 당첨된 사람만 내려받는다. 6초 안에 안 오면 그림 버전으로 보여준다.
+    Promise.race([import("./gold-fx.js?6").then(m => { goldFx = m.createGoldFx; }).catch(() => {}), new Promise(r => setTimeout(r, 6000))]).then(next);
   }
 }
 
@@ -1202,6 +1223,7 @@ function fireworks(dur = 8200) {
 // 내 번호가 당첨된 사람에게만: 들어오자마자 화면 전체를 덮는 축하. 누르면 닫힌다. (회차마다 한 번만 띄우는 것은 showResults 가 관리)
 function megaWin(n, wins, rank, onClose) {
   if (document.querySelector(".mega")) return;
+  if (goldFx && !matchMedia("(prefers-reduced-motion: reduce)").matches && goldWin(n, wins, rank, onClose)) return;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, multi = wins.length > 1, qty = PRIZE_QTY[(n - 1) % 7];
   const el = document.createElement("div");
   el.className = "mega" + (multi ? " jp" : ""); el.setAttribute("role", "dialog"); el.setAttribute("aria-label", `${n}회차 당첨 축하`);
@@ -1255,6 +1277,65 @@ function megaWin(n, wins, rank, onClose) {
   };
   requestAnimationFrame(step);
 }
+// 황금 금고 당첨(3D): 금고 손잡이를 돌리면 문이 열리고 금화와 함께 물품이 나온다. 3D 가 안 되면 false 를 돌려주고 megaWin 의 그림 버전이 대신한다.
+let goldFx = null;   // 소리는 효과음만: 음악(박자·멜로디)은 쓰지 않는다
+const PRIZE_SHORT = ["몽땅따의 황금 열쇠", "솔 에르다", "상급 EXP 교환권", "환생의 불꽃", "블랙 큐브", "명예의 훈장", "화이트 에디셔널 큐브"];
+function goldWin(n, wins, rank, onClose) {
+  const multi = wins.length > 1, qty = PRIZE_QTY[(n - 1) % 7], word = `${PRIZE_SHORT[(n - 1) % 7]} ${multi ? `${wins.length}번 당첨!!` : "당첨!"}`;
+  const wide = [...word].reduce((a, c) => a + (c === " " ? .28 : /[가-힣]/.test(c) ? .94 : .62), .3).toFixed(2);
+  const el = document.createElement("div"); el.className = "dm gold gl charge"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", `${n}회차 당첨 축하: ${wins.join(", ")}`);
+  el.innerHTML = `<canvas class="dm-gl" aria-hidden="true"></canvas>
+    <div class="dm-charge"><button type="button" class="dm-open" aria-label="금고 열기"></button><p>금고를 눌러 여세요!</p></div>
+    <button type="button" class="dm-mute" hidden>소리 끄기</button>
+    <div class="dm-main"><p class="dm-top">황금 금고 ${n}회차 · 내 번호${multi ? ` ${wins.length}개` : ""}</p>
+      <p class="dm-word" style="--n:${wide}" data-t="${word}"><span>${word}</span></p>
+      <p class="dm-hero">${multi ? "오늘은 되는 날!! 연속 당첨!!" : "오늘의 주인공 등장!!"}</p>
+      <div class="dm-item">${iconOf(n)}</div>
+      <p class="dm-prize">${prizeOf(n)} <span class="mega-qty">${fmt(qty)}</span>개${multi ? ` × ${wins.length}` : ""}</p>
+      <div class="dm-nums">${wins.map(k => `<div class="dm-one"><div class="dm-num${multi ? " many" : ""}" aria-label="${k}">${[...String(k)].map(d => `<i data-d="${d}">0</i>`).join("")}</div><small>1,000명 중 <b>${fmt(rank.get(k))}번째</b></small></div>`).join("")}</div>
+      <button type="button" class="dm-close">닫기</button></div>`;
+  document.body.appendChild(el);
+  let fx = null, open = true, turned = false, timer = 0, idle = 0, party = 0, snd = null, muted = false, side = 0, bag = [], flyNo = 0;
+  try { fx = goldFx(el.querySelector(".dm-gl")); } catch (e) { el.remove(); return false; }
+  const close = () => { if (!open) return; open = false; [timer, idle].forEach(clearTimeout); clearInterval(party); if (snd) snd.stop(); el.classList.add("out"); removeEventListener("keydown", onKey); setTimeout(() => { fx.dispose(); el.remove(); if (onClose) onClose(); }, 380); };
+  const onKey = e => { if (e.key === "Escape") close(); };
+  el.querySelector(".dm-close").onclick = close; addEventListener("keydown", onKey);
+  const quake = (px, ms) => el.animate(Array.from({ length: 11 }, (_, i) => { const k = px * (1 - i / 10); return { transform: i === 10 ? "none" : `translate(${((Math.random() * 2 - 1) * k).toFixed(1)}px, ${((Math.random() * 2 - 1) * k).toFixed(1)}px) rotate(${((Math.random() * 2 - 1) * k / 22).toFixed(2)}deg)` }; }), { duration: ms });
+  const SHOUTS = ["미쳤다!!", "실화냐?!", "이게 되네?!", "대박!!!", "득템했다!!", "와아아아!!!", "금고 털었다!!", "레전드!!", "주인공 등장!!", "축하 폭탄!!", "JACKPOT!!", "가문의 영광!!"], FLY = ["대박!!!", "축하합니다!!", "금고 오픈!!", "득템!!!"];
+  const shout = () => {
+    if (!open) return; if (!bag.length) bag = SHOUTS.slice().sort(() => Math.random() - .5);
+    const b = document.createElement("b"), left = side % 2 === 0; b.className = "dm-shout"; b.setAttribute("aria-hidden", "true"); b.textContent = bag.pop();
+    b.style.cssText = `left:${(left ? 14 + Math.random() * 6 : 80 + Math.random() * 6).toFixed(1)}%;top:${[38, 64, 51, 77][(side++ >> 1) % 4]}%;--s:${(1.75 + Math.random() * 1.2).toFixed(2)}rem;--r:${(Math.random() * 24 - 12).toFixed(0)}deg;--c:${["#ffd23a", "#ff9a3c", "#ffe9a8", "#ff7a5c"][Math.floor(Math.random() * 4)]}`;
+    el.appendChild(b); setTimeout(() => b.remove(), 1750); setTimeout(shout, multi ? 440 : 700);
+  };
+  const drop = () => {
+    if (!open || document.hidden) return;
+    const b = document.createElement("b"); b.className = "dm-fly"; b.setAttribute("aria-hidden", "true"); b.textContent = FLY[flyNo++ % FLY.length]; b.onanimationend = () => b.remove(); el.appendChild(b);
+    setTimeout(() => { if (!open) return; quake(multi ? 26 : 18, 1000); fx.drop(); if (snd) { snd.beam(0); snd.coins(16, .1); } }, 640);
+  };
+  const boom = () => {
+    if (!open) return;
+    el.classList.replace("charge", "boom"); fx.boom(); shout(); if (snd) { snd.boom(true); snd.coins(40, .15); }
+    const qEl = el.querySelector(".mega-qty"), digits = [...el.querySelectorAll(".dm-num i")], t0 = performance.now() + 900, gap = Math.min(260, 2400 / digits.length);
+    const roll = () => {
+      if (!open) return;
+      const now = performance.now(), done = Math.floor((now - t0) / gap), k = Math.min(1, Math.max(0, (now - t0) / 1300)); qEl.textContent = fmt(Math.round(qty * (1 - Math.pow(1 - k, 3))));
+      digits.forEach((d, i) => { if (d.classList.contains("on")) return; if (i < done) { d.textContent = d.dataset.d; d.classList.add("on"); if (snd) snd.coins(2, 0, .05); quake(7, 200); } else d.textContent = Math.floor(Math.random() * 10); });
+      if (done < digits.length || k < 1) { timer = setTimeout(roll, 45); return; }
+      el.classList.add("lock"); fx.lock(); drop(); party = setInterval(drop, multi ? 5200 : 7400); el.querySelector(".dm-close").focus();
+    };
+    roll();
+  };
+  const go = e => {
+    if (!open || turned) return; turned = true; clearTimeout(idle);
+    if (e) { try { snd = diaSound(); } catch (x) {} if (snd) { el.querySelector(".dm-mute").hidden = false; snd.crank(); snd.beam(1.2); } }
+    el.querySelector(".dm-charge").classList.add("gone"); fx.turn(); quake(8, 900); setTimeout(() => open && quake(18, 900), 950); timer = setTimeout(boom, 2020);
+  };
+  const btn = el.querySelector(".dm-open"); btn.onclick = go; btn.onpointerenter = () => fx.hover(true); btn.onpointerleave = () => fx.hover(false); btn.focus({ preventScroll: true });
+  el.querySelector(".dm-mute").onclick = e => { muted = !muted; if (snd) snd.mute(muted); e.target.textContent = muted ? "소리 켜기" : "소리 끄기"; };
+  idle = setTimeout(go, 7000);
+  return true;
+}
 // 다이아 금고 당첨자에게만: 다이아가 빛을 모으다 폭발하는 전면 축하. 라운드마다 한 번만 뜬다.
 const GEM = [["50,10 100,10 70,60", "#dff3ff"], ["100,10 130,60 70,60", "#ffffff"], ["100,10 150,10 130,60", "#b9e2ff"], ["50,10 10,60 70,60", "#9bd6ff"], ["150,10 190,60 130,60", "#7cc0f5"], ["10,60 70,60 100,165", "#6db6ee"], ["70,60 130,60 100,165", "#c4e8ff"], ["130,60 190,60 100,165", "#4a93d6"]];
 const gemSvg = () => `<svg viewBox="0 0 200 170" aria-hidden="true">${GEM.map(([p, c], i) => `<polygon points="${p}" fill="${c}" stroke="#f4fbff" stroke-width="1.5" stroke-linejoin="round" style="--i:${i}"/>`).join("")}</svg>`;
@@ -1283,13 +1364,16 @@ function diaSound() {
   return {
     hit: k => { noise("lowpass", 1400, 90, 0, .4, .9); tone("sine", 150, 38, 0, .45, 1); glass(5 + k * 4, 0); },
     rise: () => { tone("sawtooth", 90, 1300, 0, 1.05, .22); noise("highpass", 400, 5000, 0, 1.05, .5, true); },
-    boom: () => { noise("lowpass", 5000, 50, 0, 2, 1.2); tone("sine", 110, 26, 0, 1.7, 1.3); glass(26, .05); [523, 659, 784, 1047, 1319].forEach((f, i) => { tone("sawtooth", f, f, .25 + i * .1, 1.1, .17); tone("square", f / 2, f / 2, .25 + i * .1, .9, .08); }); },
+    boom: plain => { noise("lowpass", 5000, 50, 0, 2, 1.2); tone("sine", 110, 26, 0, 1.7, 1.3); if (plain) return; glass(26, .05); [523, 659, 784, 1047, 1319].forEach((f, i) => { tone("sawtooth", f, f, .25 + i * .1, 1.1, .17); tone("square", f / 2, f / 2, .25 + i * .1, .9, .08); }); },
     tick: i => tone("square", 440 * Math.pow(2, i * 2 / 12), 440 * Math.pow(2, i * 2 / 12), 0, .14, .22),
     party: () => { if (loop) return; const beat = () => {   // 닫을 때까지 이어지는 신나는 박자 (45초 뒤에는 조용해진다)
         if (bar >= 60) { clearInterval(loop); return; }
         const c = CH[Math.floor(bar / 2) % 4]; tone("sine", 140, 42, 0, .24, .9); noise("highpass", 6000, 8000, .185, .05, .25); noise("highpass", 1800, 3500, .37, .14, .4); noise("highpass", 6000, 8000, .555, .05, .25);
         [0, 1, 2, 1].forEach((j, i) => tone("sawtooth", c[j] * (i === 3 ? 2 : 1), c[j] * (i === 3 ? 2 : 1), i * .185, .17, .13)); tone("triangle", c[0] / 4, c[0] / 4, 0, .6, .5); bar++; };
       beat(); loop = setInterval(beat, 740); },
+    crank: () => { for (let i = 0; i < 9; i++) { noise("bandpass", 2600, 1500, i * .1, .05, .9); tone("square", 190, 120, i * .1, .05, .18); } noise("lowpass", 500, 60, .85, .5, 1.1); tone("sine", 95, 40, .85, .5, 1.1); noise("lowpass", 160, 420, 1, .95, .7, true); tone("sawtooth", 60, 240, 1, .95, .14); },
+    beam: at => { noise("highpass", 1800, 9000, at, .9, .55); noise("bandpass", 700, 3200, at, .5, .8); tone("sine", 70, 34, at, .9, 1); for (let i = 0; i < 10; i++) { const f = 3200 + Math.random() * 3600; tone("sine", f, f * .8, at + .15 + i * .06, .35, .07); } },
+    coins: (count, at, span = 1.3) => { for (let i = 0; i < count; i++) { const f = 2600 + Math.random() * 2600, t = at + Math.random() * span; tone("sine", f, f, t, .22, .13); tone("sine", f * 1.51, f * 1.51, t, .14, .07); } },
     mute: on => { master.gain.value = on ? 0 : .32; },
     stop: () => { clearInterval(loop); master.gain.linearRampToValueAtTime(0, ac.currentTime + .3); setTimeout(() => ac.close(), 400); },
   };
@@ -1557,7 +1641,7 @@ function diaResults(rounds, go) {
   // 3D 파일은 당첨된 사람만 내려받는다. 6초 안에 안 오면 가벼운 버전으로 보여준다.
   let fxMake = null;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ready = still ? Promise.resolve() : Promise.race([import("./dia-fx.js?2").then(m => { fxMake = m.createFx; }).catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
+  const ready = still ? Promise.resolve() : Promise.race([import("./dia-fx.js?3").then(m => { fxMake = m.createFx; }).catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
   const todo = queue.filter(q => !seen.includes(q[0]));
   if (!todo.length) return;
   go(true, true); document.body.classList.add("diawin");
