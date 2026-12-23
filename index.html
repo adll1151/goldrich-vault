@@ -800,10 +800,14 @@ function showResults(rounds, hist, store) {
     $("resultHead").textContent = `여기서 뽑은 번호가 ${prizeText(hitRound)} 당첨!`;
     $("resultNums").innerHTML = chips(h.wins, rankIn(hitRound));
     $("resultSub").textContent = `${hitRound}회차 등록 ${fmt(h.count)}개 중 ${h.wins.length}개 당첨` + (lost ? " · " + lost : "");
+    // 당첨이 나온 뒤로 새 회차가 지났으면 최신 회차 결과를 먼저 보여주고 당첨 소식과 번갈아 띄운다
+    const fresh = hitRound < n, none = hist[n] ? `등록 ${fmt(hist[n].count)}개 중 당첨 없음` : "";
+    if (fresh) $("resultSub").textContent += ` · ${n}회차 커트라인 ${fmt(cut)}` + (none ? `, ${none}` : "");
     const multi = h.wins.length > 1;
     if (multi) { box.classList.add("jackpot"); fireworks(); }
     ledShow({ jackpot: multi, top: multi ? [`★ 잭팟 ★ ${hitRound}회차 ${h.wins.length}개 동시 당첨 ★ 잭팟 ★`, `★ 잭팟 ★ ${h.wins.length}개 동시 당첨 ★ 잭팟 ★`, `★ 잭팟 ★`] : [`★ 축 ★ ${hitRound}회차 당첨 번호 배출 ★ 축 ★`, `★ ${hitRound}회차 당첨 번호 배출 ★`, `★ ${hitRound}회차 당첨 배출 ★`, `★ 당첨 배출 ★`],
-      parts: [[multi ? `여기서 뽑은 번호 ${h.wins.length}개가 ${prizeText(hitRound)}씩 당첨!` : `여기서 뽑은 번호가 ${prizeText(hitRound)} 당첨!`, "#ff6a3c"], [h.wins.map(k => `${k} (${fmt(rankIn(hitRound).get(k))}번째)`).join("  "), "#6ee06a"], [`${hitRound}회차 등록 ${fmt(h.count)}개 중 ${h.wins.length}개 당첨`, "#ffd23a"],
+      first: fresh ? [`${n}회차 결과 · 커트라인 ${fmt(cut)}`, `${n}회차 커트라인 ${fmt(cut)}`, `${n}회차 결과`] : null,
+      parts: [...(fresh ? [[`${n}회차 커트라인 ${fmt(cut)}` + (none ? ` · ${none}` : ""), "#ffc93a"]] : []), [multi ? `${fresh ? `${hitRound}회차 ` : ""}여기서 뽑은 번호 ${h.wins.length}개가 ${prizeText(hitRound)}씩 당첨!` : `${fresh ? `${hitRound}회차 ` : ""}여기서 뽑은 번호가 ${prizeText(hitRound)} 당첨!`, "#ff6a3c"], [h.wins.map(k => `${k} (${fmt(rankIn(hitRound).get(k))}번째)`).join("  "), "#6ee06a"], [`${hitRound}회차 등록 ${fmt(h.count)}개 중 ${h.wins.length}개 당첨`, "#ffd23a"],
         ...(lost ? [[`내 번호 ${myNums.length}개는 ${n}회차 아쉽게 낙첨 · 오늘 다시 도전!`, "#5fb8ff"]] : []), ["★ 다음 당첨은 당신 ★", "#ff5fb0"]] });
   } else {
     // 당첨 소식이 없을 때: 판은 켜 두되 한 가지 색으로 차분하게, 오늘 경품을 알린다
@@ -850,7 +854,7 @@ function showHall(rounds, hist, store) {
   $("hallRows").innerHTML = rows.join("");
 }
 // 전광판: 윗줄은 무지개색으로 번쩍이는 축하 문구, 아랫줄은 오른쪽에서 왼쪽으로 흐르는 소식.
-// msg = { top: [긴 문구, 짧은 문구], parts: [[글, 색], ...] }
+// msg = { top: [긴 문구, 짧은 문구], first: 윗줄에 번갈아 띄울 문구(없어도 됨), parts: [[글, 색], ...] }
 const LED = { timer: 0, msg: null, TOP: 12, GAP: 3, BOT: 13, PAD: 2 };
 function ledBitmap(parts, rows, gap) {   // 글자를 한 점 = 1픽셀로 그려 켜질 점을 정한다
   const tmp = document.createElement("canvas"), t = tmp.getContext("2d");
@@ -877,9 +881,8 @@ function ledBoard(msg) {
   const pitch = cv.height / all, cols = Math.ceil(cv.width / pitch), rad = pitch * .38;
   const dot = (c, r) => { const px = (c + .5) * pitch, py = (r + .5) * pitch; ctx.moveTo(px + rad, py); ctx.arc(px, py, rad, 0, 6.2832); };
   // 윗줄은 판에 들어가는 문구 중 가장 긴 것을 가운데에 놓는다
-  let top = null;
-  for (const text of msg.top) { top = ledBitmap([[text]], TOP, 0); if (top.total <= cols - 4) break; }
-  const topX = Math.max(0, Math.floor((cols - top.total) / 2));
+  const fitTop = list => { let b = null; for (const text of list) { b = ledBitmap([[text]], TOP, 0); if (b.total <= cols - 4) break; } return { b, x: Math.max(0, Math.floor((cols - b.total) / 2)) }; };
+  const news = fitTop(msg.top), first = msg.first ? fitTop(msg.first) : null;
   const bot = ledBitmap(msg.parts, BOT, BOT);
   // 꺼진 점은 미리 그려 둔다
   const off = document.createElement("canvas"); off.width = cv.width; off.height = cv.height;
@@ -894,7 +897,8 @@ function ledBoard(msg) {
     ctx.drawImage(off, 0, 0);
     ctx.shadowBlur = pitch * 1.3;
     // 윗줄: 색이 옆으로 흘러가고, 6초마다 몇 번 번쩍인다
-    const jp = !!msg.jackpot && !still, calm = !!msg.calm;
+    const plain = !!first && Math.floor(f / 176) % 2 === 0, { b: top, x: topX } = plain ? first : news;   // 6초씩 번갈아
+    const jp = !!msg.jackpot && !still, calm = !!msg.calm || plain;
     const cycle = f % (jp ? 88 : 176), flashOff = !still && !calm && cycle < 30 && cycle % 10 >= 5;
     if (!flashOff) for (let c = 0; c < top.total && c + topX < cols; c++) {
       const color = still || calm ? "#ffc93a" : `hsl(${(c * 5 - f * (jp ? 20 : 9)) % 360 + 360}, 100%, 60%)`;
