@@ -1212,6 +1212,7 @@ function ledDia(n, wins, rank) {
 }
 function ledShow(msg) {
   LED.base = msg;
+  msg = { ...msg, parts: [["계산 로직 변경 중 · 새벽 1시 30분쯤 완료 예정 · 8·9회차 예상이 빗나가 죄송합니다", "#ff9a6a"], ...msg.parts] };   // 작업 안내(작업이 끝나면 이 줄을 지운다)
   if (LED.dia) msg = { jackpot: true, top: LED.dia.top, first: msg.top, parts: [...LED.dia.parts, ...msg.parts] };
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => ledBoard(msg));
 }
