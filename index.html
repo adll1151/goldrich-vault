@@ -24,6 +24,15 @@
     --gold: #ffd23a; --gold-bg: rgba(255, 210, 58, .07); --gold-border: #d9a441; --ok: #6ee06a; --ok-bg: rgba(110, 224, 106, .08); --ok-border: #3f8f45;
   }
   * { box-sizing: border-box; }
+  /* 작업 안내 창 (작업이 끝나면 통째로 지운다) */
+  .work { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(8, 5, 3, .72); }
+  .work > div { width: 420px; padding: 28px 28px 22px; text-align: center; background: var(--card); border: 2px solid var(--gold-border); border-radius: 16px; box-shadow: 0 0 40px rgba(255, 201, 58, .18); }
+  .work h3 { margin: 0 0 10px; font-size: 21px; color: var(--gold); }
+  .work p { margin: 6px 0; line-height: 1.6; color: var(--fg); }
+  .work .when { margin: 14px 0; padding: 10px; font-weight: 700; color: var(--primary); background: var(--gold-bg); border: 1px solid var(--border-strong); border-radius: 10px; }
+  .work small { color: var(--muted-fg); }
+  .work button { margin-top: 14px; padding: 9px 34px; font: inherit; font-weight: 700; color: var(--primary-fg); background: var(--primary); border: 0; border-radius: 10px; cursor: pointer; }
+  .work button:hover { background: var(--primary-hover); }
   html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; background: radial-gradient(1100px 520px at 50% -80px, #3a2410 0%, transparent 70%) no-repeat, var(--bg); color: var(--fg); line-height: 1.5;
     font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
@@ -554,6 +563,26 @@
 </style>
 </head>
 <body>
+<div class="work" id="work" role="dialog" aria-modal="true" aria-labelledby="workTitle" hidden>
+  <div>
+    <h3 id="workTitle">계산 로직 변경 중</h3>
+    <p>8·9회차 예상이 많이 빗나가서<br>예측 계산을 다시 손보고 있어요.</p>
+    <p class="when" id="workWhen"></p>
+    <small>그동안은 지금 방식 그대로 뽑을 수 있어요.</small><br>
+    <button type="button" id="workOk">확인</button>
+  </div>
+</div>
+<script>
+(() => {   // 작업 안내 창: 끝나는 시각(한국 시간)을 넘기면 문구만 바뀐다
+  const end = Date.UTC(2026, 11, 25, 16, 30), el = document.getElementById("work");   // 12/26 01:30 KST
+  document.getElementById("workWhen").textContent = Date.now() < end ? "예상 완료 · 오늘 새벽 1시 30분쯤 (약 1시간)" : "조금 늦어지고 있어요 · 곧 끝나요";
+  el.hidden = false;
+  const close = () => el.remove();
+  document.getElementById("workOk").onclick = close; document.getElementById("workOk").focus();
+  el.onclick = e => { if (e.target === el) close(); };
+  addEventListener("keydown", e => { if (e.key === "Escape" && el.isConnected) close(); });
+})();
+</script>
 <main>
   <header>
     <p class="eyebrow">메이플스토리 골드리치의 비밀금고 · 팬메이드</p>
