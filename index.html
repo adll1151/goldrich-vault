@@ -26,7 +26,7 @@
   * { box-sizing: border-box; }
   /* 작업 안내 창 (작업이 끝나면 통째로 지운다) */
   .work { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(8, 5, 3, .72); }
-  .work > div { width: 420px; padding: 28px 28px 22px; text-align: center; background: var(--card); border: 2px solid var(--gold-border); border-radius: 16px; box-shadow: 0 0 40px rgba(255, 201, 58, .18); }
+  .work > div { width: 440px; padding: 28px 28px 22px; text-align: center; background: var(--card); border: 2px solid var(--gold-border); border-radius: 16px; box-shadow: 0 0 40px rgba(255, 201, 58, .18); }
   .work h3 { margin: 0 0 10px; font-size: 21px; color: var(--gold); }
   .work p { margin: 6px 0; line-height: 1.6; color: var(--fg); }
   .work .when { margin: 14px 0; padding: 10px; font-weight: 700; color: var(--primary); background: var(--gold-bg); border: 1px solid var(--border-strong); border-radius: 10px; }
@@ -565,10 +565,11 @@
 <body>
 <div class="work" id="work" role="dialog" aria-modal="true" aria-labelledby="workTitle" hidden>
   <div>
-    <h3 id="workTitle">계산 로직 변경 중</h3>
-    <p>8·9회차 예상이 많이 빗나가서<br>예측 계산을 다시 손보고 있어요.</p>
+    <h3 id="workTitle">죄송합니다 · 계산 로직 변경 중</h3>
+    <p>8·9회차 예상이 크게 빗나갔어요.<br>믿고 번호를 넣어 주셨는데 <b>정말 죄송합니다.</b></p>
+    <p>더 잘 맞도록 예측 계산을 처음부터 다시 점검하고 있어요.</p>
     <p class="when" id="workWhen"></p>
-    <small>그동안은 지금 방식 그대로 뽑을 수 있어요.</small><br>
+    <small>그동안은 지금 방식 그대로 뽑을 수 있어요. 조금만 기다려 주세요.</small><br>
     <button type="button" id="workOk">확인</button>
   </div>
 </div>
