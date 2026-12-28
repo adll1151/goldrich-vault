@@ -718,7 +718,7 @@
 <script>
 "use strict";
 const RECENCY = 0.6, WINNERS = 1000, NG = 201, SPACING = 150;
-const HALF = 0.02, NZ = 41, KEEP = 6, SD_MIN = 0.3, CROWD_POW = 0.75, F_MIN = 0.6, F_MAX = 1.6;
+const HALF = 0.02, NZ = 41, KEEP = 6, SD_MIN = 0.3, CROWD_POW = 0.75, F_MIN = 0.5, F_MAX = 2;
 const START = Date.UTC(2026, 11, 17);          // 1회차 날짜(한국 시간 기준)
 const API = "https://rzmvhnwxwbyxowqgouyw.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_eeUkhCUMxyuCzXC8KHEBGA_bBHw9EeW";     // 공개용 키
@@ -779,14 +779,17 @@ function lamShape(nums) {
 
 // 번호 모양별로 '혼자인 비율'이 평균의 몇 배였는지 (위치에 따른 차이는 빼고 센다)
 // 1) 끝자리: 끝 두 자리 100가지 × 백의 자리 10가지로 먼저 보고, 남는 차이를 끝 세 자리 1000가지로 한 번 더 본다.
-// 2) 번호 전체 모양: 겹친 숫자 수(0 = 숫자가 전부 다름), 9·4·7·0·1 이 몇 개 들어갔는지. 앞 단계에서 남은 차이만 차례로 배운다.
+// 2) 번호 전체 모양: 겹친 숫자 수(0 = 숫자가 전부 다름), 9·4·7·0·1 이 몇 개 들어갔는지, 같은 숫자가 붙어 있는지(33) 떨어져 있는지(3x3). 앞 단계에서 남은 차이만 차례로 배운다.
 //    사람들은 '아무렇게나 고른 것 같은' 전부 다른 숫자를 유난히 많이 고른다(LUPI 복권 연구의 관찰과 같다).
 // 기록이 적은 칸은 1(평균) 쪽으로 당긴다. 안 본 회차로 검증하면 상위 5% 번호가 평균의 약 1.6배였다(끝자리만 볼 때 1.26배).
-const FAC_K2 = 8, FAC_K3 = 10, FAC_KF = 20, FAC_FEATS = [["rep", 3], ["n9", 3], ["n4", 2], ["n7", 2], ["n0", 2], ["n1", 2]];   // [이름, 묶는 상한]
+const FAC_K2 = 8, FAC_K3 = 10, FAC_KF = 20, FAC_FEATS = [["rep", 3], ["n9", 3], ["n4", 2], ["n7", 2], ["n0", 2], ["n1", 2], ["pat", 3]];   // [이름, 묶는 상한]
 function shapeOf(k) {            // 번호 전체 모양 (네 자리 미만은 앞을 0으로 채워 네 자리로 본다)
-  const cnt = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; let len = 0, kinds = 0;
-  for (let q = k; q > 0 || len < 4; q = Math.floor(q / 10)) { if (!cnt[q % 10]++) kinds++; len++; }
-  return { rep: len - kinds, n9: cnt[9], n4: cnt[4], n7: cnt[7], n0: cnt[0], n1: cnt[1] };
+  const cnt = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], dg = []; let len = 0, kinds = 0;
+  for (let q = k; q > 0 || len < 4; q = Math.floor(q / 10)) { if (!cnt[q % 10]++) kinds++; dg.push(q % 10); len++; }
+  let adj = false, sep = false;      // 같은 숫자가 붙어 있는가(33), 떨어져 있는가(3x3)
+  for (let a = 0; a < len; a++) for (let b = a + 1; b < len; b++) if (dg[a] === dg[b]) { if (b === a + 1) adj = true; else sep = true; }
+  const pat = len === kinds ? 0 : adj && !sep ? 1 : sep && !adj ? 2 : 3;
+  return { rep: len - kinds, n9: cnt[9], n4: cnt[4], n7: cnt[7], n0: cnt[0], n1: cnt[1], pat };
 }
 function digitFactors(rounds) {
   const o2 = new Float64Array(100), e2 = new Float64Array(100), o1 = new Float64Array(10), e1 = new Float64Array(10), o3 = new Float64Array(1000), e3 = new Float64Array(1000);
