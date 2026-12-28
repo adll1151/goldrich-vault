@@ -718,7 +718,7 @@
 <script>
 "use strict";
 const RECENCY = 0.6, WINNERS = 1000, NG = 201, SPACING = 150;
-const HALF = 0.02, NZ = 41, KEEP = 6, SD_MIN = 0.3, CROWD_POW = 0.75, F_MIN = 0.5, F_MAX = 2;
+const HALF = 0.02, NZ = 41, KEEP = 6, SD_MIN = 0.3, CROWD_POW = 0.75, F_MIN = 0.5, F_MAX = 2, SAME_W = 0.6;
 const START = Date.UTC(2026, 11, 17);          // 1회차 날짜(한국 시간 기준)
 const API = "https://rzmvhnwxwbyxowqgouyw.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_eeUkhCUMxyuCzXC8KHEBGA_bBHw9EeW";     // 공개용 키
@@ -868,6 +868,10 @@ function model(rounds, crowd, fac) {
   const recent = rounds.slice(-KEEP), shapes = recent.map(lamShape);
   let ws = recent.map((_, i) => Math.pow(RECENCY, recent.length - 1 - i));
   const wt = ws.reduce((a, b) => a + b, 0); ws = ws.map(v => v / wt);
+  // 같은 경품이 걸렸던 날(7일 전, 14일 전 …)의 모양을 SAME_W 만큼 섞는다.
+  // 인기 경품 날은 커트라인 아래 대부분이 꽉 차고 맨 위 띠에서만 당첨이 나오는 모양이 되풀이된다.
+  const same = []; for (let j = n - 7; j >= 0; j -= 7) if (j < n - KEEP) same.push(rounds[j]);
+  if (same.length) { ws = ws.map(v => v * (1 - SAME_W)); for (const r of same) { shapes.push(lamShape(r)); ws.push(SAME_W / same.length); } }
   const base = Math.exp(f.mu) * Math.pow(crowd, CROWD_POW), C = [], W = []; let wsum = 0;
   for (let s = 0; s < NZ; s++) { const z = -2.5 + 5 * s / (NZ - 1), v = Math.exp(-z * z / 2);
     C.push(base * Math.exp(sd * z)); W.push(v); wsum += v; }
