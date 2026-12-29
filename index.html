@@ -551,6 +551,15 @@
     ol.picks .p { padding: 0; font-size: .8125rem; font-weight: 500; line-height: 1.2; color: #d3bb8a; }
   }
   @media (prefers-reduced-motion: reduce) { ol.picks li, ol.picks li.stop, .left.soon .digits, .clock .colon, .clock .roll-col, .led-frame, .result.hit, .result.win, .result.jackpot, .result.jackpot .chips span, body.mywin::after, #draw, .today-icon img { animation: none; } }
+  .work { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(8, 5, 3, .72); }
+  .work[hidden] { display: none; }
+  .work > div { width: 440px; padding: 28px 28px 22px; text-align: center; background: var(--card); border: 2px solid var(--gold-border); border-radius: 16px; box-shadow: 0 0 40px rgba(255, 201, 58, .18); }
+  .work h3 { margin: 0 0 10px; font-size: 21px; color: var(--gold); }
+  .work p { margin: 6px 0; line-height: 1.6; color: var(--fg); }
+  .work .when { margin: 14px 0; padding: 10px; font-weight: 700; color: var(--primary); background: var(--gold-bg); border: 1px solid var(--border-strong); border-radius: 10px; }
+  .work small { color: var(--muted-fg); }
+  .work button { margin-top: 14px; padding: 9px 34px; font: inherit; font-weight: 700; color: var(--primary-fg); background: var(--primary); border: 0; border-radius: 10px; cursor: pointer; }
+  .work button:hover { background: var(--primary-hover); }
 </style>
 </head>
 <body>
@@ -714,6 +723,32 @@
   <footer>
     <p class="maker"><img src="icons/maker.png" alt="" width="145" height="130">만든 사람 · <b>농장폴암도둑</b></p>넥슨·메이플스토리와 무관한 팬메이드 사이트입니다. 재미로만 봐주세요. 아이템 아이콘의 저작권은 넥슨에 있습니다.</footer>
 </main>
+
+<div class="work" id="work" role="dialog" aria-modal="true" aria-labelledby="workTitle" hidden>
+  <div>
+    <h3 id="workTitle">중요 경품 날 · 계산 로직 검증 중</h3>
+    <p>오늘 경품은 <b id="workPrize"></b>예요.</p>
+    <p>어젯밤 당첨 결과를 반영해 계산을 한 번 더 확인하고 있어요.</p>
+    <p class="when">0시 30분에 끝나요 · 그 뒤에 뽑는 걸 권해요</p>
+    <small>지금 뽑아도 되지만, 검증이 끝나면 추천 번호가 달라질 수 있어요.</small><br>
+    <button type="button" id="workOk">확인</button>
+  </div>
+</div>
+<script>
+(() => {   // 중요 경품(황금 열쇠·블랙 큐브·화이트 에디셔널 큐브) 날, 한국 시간 0시~0시 30분에만 뜨는 안내 창
+  const kst = new Date(Date.now() + 9 * 3600e3), mins = kst.getUTCHours() * 60 + kst.getUTCMinutes();
+  const round = Math.floor((Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate()) - Date.UTC(2026, 11, 17)) / 864e5) + 1;
+  const name = { 0: "몽땅따의 황금 열쇠", 4: "카르마 블랙 큐브", 6: "카르마 화이트 에디셔널 큐브" }[(round - 1) % 7];
+  const el = document.getElementById("work");
+  if (!name || mins >= 30 || round < 1 || round > 35) { el.remove(); return; }
+  document.getElementById("workPrize").textContent = name; el.hidden = false;
+  const close = () => el.remove();
+  document.getElementById("workOk").onclick = close; document.getElementById("workOk").focus();
+  el.onclick = e => { if (e.target === el) close(); };
+  addEventListener("keydown", e => { if (e.key === "Escape" && el.isConnected) close(); });
+  setTimeout(close, (30 - mins) * 60e3);          // 0시 30분이 되면 스스로 닫힌다
+})();
+</script>
 
 <script>
 "use strict";
