@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>골드리치 번호 추천기</title>
-<meta name="description" content="7회차 2개 동시 당첨! 지난 당첨 번호를 보고 오늘 넣을 번호를 뽑아주는 팬메이드 추천기">
+<meta name="description" content="명당 · 14회차 6개 당첨! 지난 당첨 번호를 보고 오늘 넣을 번호를 뽑아주는 팬메이드 추천기">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://adll1151.github.io/goldrich-vault/">
-<meta property="og:title" content="골드리치 번호 추천기 · 14회차 6개 동시 당첨">
+<meta property="og:title" content="골드리치 번호 추천기 · 명당 · 14회차 6개 당첨">
 <meta property="og:description" content="메이플스토리 골드리치의 비밀금고, 오늘 넣을 번호를 뽑아보세요. 등록한 번호는 다른 사람과 안 겹쳐요.">
 <meta property="og:image" content="https://adll1151.github.io/goldrich-vault/og.png">
 <meta property="og:image:width" content="1200">
@@ -1104,7 +1104,7 @@ function showResults(rounds, hist, store) {
     const h = hist[hitRound];
     box.classList.add("hit");
     $("resultIcon").innerHTML = iconOf(hitRound);
-    $("resultTag").textContent = `축 · ${hitRound}회차 당첨 번호 배출`;
+    $("resultTag").textContent = `명당 · ${hitRound}회차 ${h.wins.length}개 당첨`;
     $("resultHead").textContent = `여기서 뽑은 번호가 ${prizeText(hitRound)} 당첨!`;
     $("resultNums").innerHTML = chips(h.wins, rankIn(hitRound));
     const note = h.extra ? `${hitRound}회차 여기서 뽑은 번호 ${h.wins.length}개 당첨` : `${hitRound}회차 등록 ${fmt(h.count)}개 중 ${h.wins.length}개 당첨`;
@@ -1114,7 +1114,7 @@ function showResults(rounds, hist, store) {
     if (fresh) $("resultSub").textContent += ` · ${n}회차 커트라인 ${fmt(cut)}` + (none ? `, ${none}` : "");
     const multi = h.wins.length > 1;
     if (multi) { box.classList.add("jackpot"); fireworks(); }
-    ledShow({ jackpot: multi, top: multi ? [`★ 잭팟 ★ ${hitRound}회차 ${h.wins.length}개 동시 당첨 ★ 잭팟 ★`, `★ 잭팟 ★ ${h.wins.length}개 동시 당첨 ★ 잭팟 ★`, `★ 잭팟 ★`] : [`★ 축 ★ ${hitRound}회차 당첨 번호 배출 ★ 축 ★`, `★ ${hitRound}회차 당첨 번호 배출 ★`, `★ ${hitRound}회차 당첨 배출 ★`, `★ 당첨 배출 ★`],
+    ledShow({ jackpot: multi, top: multi ? [`★ 명당 ★ ${hitRound}회차 ${h.wins.length}개 당첨 ★ 명당 ★`, `★ 명당 ★ ${h.wins.length}개 당첨 ★ 명당 ★`, `★ 명당 ★`] : [`★ 명당 ★ ${hitRound}회차 1개 당첨 ★ 명당 ★`, `★ 명당 ★ ${hitRound}회차 1개 당첨 ★`, `★ 명당 · 1개 당첨 ★`, `★ 명당 ★`],
       first: fresh ? [`${n}회차 결과 · 커트라인 ${fmt(cut)}`, `${n}회차 커트라인 ${fmt(cut)}`, `${n}회차 결과`] : null,
       parts: [...(fresh ? [[`${n}회차 커트라인 ${fmt(cut)}` + (none ? ` · ${none}` : ""), "#ffc93a"]] : []), [multi ? `${fresh ? `${hitRound}회차 ` : ""}여기서 뽑은 번호 ${h.wins.length}개가 ${prizeText(hitRound)}씩 당첨!` : `${fresh ? `${hitRound}회차 ` : ""}여기서 뽑은 번호가 ${prizeText(hitRound)} 당첨!`, "#ff6a3c"], [h.wins.map(k => `${k} (${fmt(rankIn(hitRound).get(k))}번째)`).join("  "), "#6ee06a"], [note, "#ffd23a"],
         ...(lost ? [[`내 번호 ${myNums.length}개는 ${n}회차 아쉽게 낙첨 · 오늘 다시 도전!`, "#5fb8ff"]] : []), ["★ 다음 당첨은 당신 ★", "#ff5fb0"]] });
