@@ -1039,7 +1039,7 @@ const FIRST_REG = 4;                               // 번호 등록을 받기 �
 // 결과가 나온 회차마다 '여기서 등록된 번호' 중 당첨된 것을 찾는다. 끝난 회차는 안 바뀌므로 이 기기에 기억해 둔다.
 async function loadHistory(rounds) {
   let cache = {};
-  try { cache = JSON.parse(localStorage.getItem("vault-hist")) || {}; } catch (e) {}
+  try { cache = JSON.parse(localStorage.getItem("vault-hist-2")) || {}; } catch (e) {}
   const out = {};
   await Promise.all(rounds.map(async (r, i) => {
     const n = i + 1, cut = r[r.length - 1], c = cache[n];
@@ -1050,7 +1050,7 @@ async function loadHistory(rounds) {
       out[n] = { len: r.length, cut, count: list.length, wins: list.filter(k => win.has(k)).sort((a, b) => a - b) };
     } catch (e) {}
   }));
-  try { localStorage.setItem("vault-hist", JSON.stringify(out)); } catch (e) {}
+  try { localStorage.setItem("vault-hist-2", JSON.stringify(out)); } catch (e) {}
   return out;
 }
 
